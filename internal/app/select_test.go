@@ -701,3 +701,59 @@ try {
 }
 await report()
 `
+
+// A searchable single select keeps its label in the field when it opens, selected,
+// so typing replaces it; the list filters only once the user types.
+func TestSelectKeepsLabelOnOpen(t *testing.T) {
+	copyRows(t, probeBundle(t, "/", pdPrelude+selectKeepJS, nil))
+}
+
+const selectKeepJS = `
+try {
+	const box = document.createElement('div')
+	box.style.cssText = 'inline-size: 24rem; padding: 2rem'
+	box.innerHTML = '<sb-select searchable placeholder="Unassigned" options=\'["Ada","Buzz","Chris"]\' value="Buzz"></sb-select>' +
+		'<sb-select searchable placeholder="Unassigned" options=\'["Ada","Buzz","Chris"]\'></sb-select>' +
+		'<sb-select multiple searchable options=\'["Ada","Buzz","Chris"]\' value=\'["Buzz"]\'></sb-select>'
+	document.body.prepend(box)
+	scrollTo(0, 0)
+	await customElements.whenDefined('sb-select')
+	const [chosen, empty, many] = box.querySelectorAll('sb-select')
+	const $ = (el, s) => el.shadowRoot.querySelector(s)
+	await until(() => $(chosen, 'input') && $(many, 'input'))
+	await settle()
+	const field = (el) => $(el, 'input')
+	const selection = (el) => [field(el).selectionStart, field(el).selectionEnd]
+	const options = (el) => [...el.shadowRoot.querySelectorAll('[role=option]:not(.act)')].map((o) => o.textContent.trim())
+	const active = (el) => el.shadowRoot.getElementById(field(el).getAttribute('aria-activedescendant'))?.textContent.trim()
+	const toggle = async (el) => ($(el, '.control').click(), await settle(120))
+	const type = async (el, s) => ((field(el).value = s), field(el).dispatchEvent(new InputEvent('input', { bubbles: true, composed: true })), await settle())
+
+	await toggle(chosen)
+	check('open: the field keeps the label', [chosen.matches(':state(open)'), field(chosen).value], [true, 'Buzz'])
+	check('open: the label is selected', selection(chosen), [0, 4])
+	check('open: the list is not filtered by the label', options(chosen), ['Ada', 'Buzz', 'Chris'])
+	check('open: the chosen option is highlighted', active(chosen), 'Buzz')
+	await type(chosen, 'c')
+	check('typing replaces the label and filters', [field(chosen).value, options(chosen)], ['c', ['Chris']])
+	press(field(chosen), 'Escape')
+	await settle()
+	check('Escape: closed, the label again, the value kept', [chosen.matches(':state(open)'), field(chosen).value, chosen.value], [false, 'Buzz', 'Buzz'])
+	await toggle(chosen)
+	check('opened again: the label again, selected', [field(chosen).value, selection(chosen)], ['Buzz', [0, 4]])
+	press(field(chosen), 'ArrowDown')
+	press(field(chosen), 'Enter')
+	await settle()
+	check('a pick shows its label', [chosen.value, field(chosen).value], ['Chris', 'Chris'])
+
+	await toggle(empty)
+	check('without a value it opens empty, on the placeholder', [field(empty).value, field(empty).placeholder], ['', 'Unassigned'])
+	press(field(empty), 'Escape')
+	await toggle(many)
+	check('multiple: the field stays a query', [field(many).value, options(many)], ['', ['Ada', 'Buzz', 'Chris']])
+	check('no errors', errors, [])
+} catch (e) {
+	rows.push({ step: 'script', error: String(e?.stack || e) })
+}
+await report()
+`
