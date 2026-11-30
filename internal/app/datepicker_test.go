@@ -313,6 +313,20 @@ await group('draft', async () => {
 	r.remove()
 })
 
+await group('month moves keep the focus', async () => {
+	// 30 November 2026 sits in the sixth row (weeks from Monday), which October hasn't.
+	for (const how of ['property', 'attribute']) {
+		const el = await make({ lang: 'en-GB', value: '2026-11-30' })
+		el.open = true
+		await settle()
+		const before = active(el)?.textContent
+		how === 'property' ? (el.month = '2026-10') : el.setAttribute('month', '2026-10')
+		await settle()
+		check('the ' + how + ' moves the month and the focus stays on a day', [before, active(el)?.localName, active(el)?.textContent], ['30', 'td', '30'])
+		el.remove()
+	}
+})
+
 await group('keys', async () => {
 	const el = await make({ time: '', inline: '', step: '900', lang: 'en-GB', value: '2026-10-14T09:07' })
 	const log = events(el)

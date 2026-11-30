@@ -8,8 +8,8 @@ const (
 	release           = "0.11.2"
 	datastarPath      = "/c/datastar@5f98646d7d3d/datastar-rocket.js"
 	datastarIntegrity = "sha384-AfXVdZ/qxhMEHK4Nz/pJT6jl9xm3HGMBLBtC9yRuU5A7AQtXHYC0x6ap034vDqBV"
-	snapshot          = "81f24b268adb"
-	snapshotIntegrity = "sha384-bWIhsIq9SpNUiIZyG/lv190MgHA05m8BVYA3LyIoE/pgOF3NUt0437e++4Ht1NcS"
+	snapshot          = "5a35d7805327"
+	snapshotIntegrity = "sha384-bCML3BMebbSx1mxBWVjzkY1p/MsFJEaqgCt6fFZVavdBeEpo05PoLW8nR56R6REV"
 )
 
 var pinOrder = []Tag{TagAlert, TagAutoloader, TagBentoWorkspace, TagBusy, TagButton, TagCard, TagCheckbox, TagCheckboxGroup, TagCodeEditor, TagCodePlayground, TagContextMenu, TagCopyButton, TagCountUp, TagDataTable, TagDatePicker, TagDetails, TagDragGroup, TagDrawer, TagDropdown, TagECharts, TagGauge, TagImageCompare, TagInlineEdit, TagInput, TagKanbanBoard, TagMeter, TagModal, TagNebula, TagOdometer, TagPixelBoard, TagPopover, TagQRCode, TagRadioGroup, TagRange, TagRating, TagRelativeTime, TagSelect, TagSlider, TagSortableList, TagSortableTree, TagSparkline, TagStarfield, TagTabs, TagThemeSwitch, TagToast, TagTableOfContents, TagToggle, TagTooltip, TagTree, TagTypewriter, TagVirtualScroll, TagVoxel}
@@ -77,8 +77,8 @@ var pins = map[Tag]pin{
 		deps:      []Tag{TagVirtualScroll},
 	},
 	TagDatePicker: {
-		bundle:    "date-picker@177035dd6129/date-picker.bundle.min.js",
-		integrity: "sha384-CgvVpPva4NX9GdXZsAH4kyKIXSalHz+TdU+ATHCHcxTAjoI86vRFG+9ruW+G5Y6a",
+		bundle:    "date-picker@808053772d62/date-picker.bundle.min.js",
+		integrity: "sha384-aQbNmAooLYmvxliBNCQPFN/EYqtrgrKS6DGvRDo9tzU0tYWSVan7G7wzP98whn/7",
 	},
 	TagDetails: {
 		bundle:    "details@944a4431231b/details.bundle.min.js",
@@ -168,8 +168,8 @@ var pins = map[Tag]pin{
 		integrity: "sha384-o6FlKcrq8BF2KQHcibsFy5E54PBdAh3rGyz68hZCgcb1zsUT7J1LU/niRrSdlvO7",
 	},
 	TagSelect: {
-		bundle:    "select@80373cf0e317/select.bundle.min.js",
-		integrity: "sha384-tU1EYW7mA7+T/zhpEfe76mextPitg0uUTkVya5xpYlg2ypEA9XPpa4zMuCkaDjJq",
+		bundle:    "select@c0597010d07e/select.bundle.min.js",
+		integrity: "sha384-GElI/BaKh/mdG7mBn1KNx+nLnkmGDwqCofc59jOjZ1jfh7QS52495rNfcAdVL3bc",
 	},
 	TagSlider: {
 		bundle:    "slider@7702bd73c15d/slider.bundle.min.js",

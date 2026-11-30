@@ -766,6 +766,12 @@ rocket('sb-date-picker', {
             const [y, m] = parts(n);
             move(addMonths(focus, (y - vy) * 12 + m - vm), true);
         };
+        // The focused cell can be in a row the new month doesn't have.
+        const toMonthKeepingFocus = (n) => {
+            const had = host.shadowRoot.activeElement?.localName === 'td';
+            toMonth(n);
+            had && cell()?.focus();
+        };
         // The first month: month, else the value's, else today's. The focus is on
         // the value (or today) when it is in that month.
         const v0 = norm(props.value);
@@ -858,16 +864,13 @@ rocket('sb-date-picker', {
             const o = host.hasAttribute('open');
             if (o !== openWord)
                 $$.open = (openWord = o) && !props.inline && !props.disabled;
-            if (!heard('month') || mon(props.month) == null)
-                return;
-            const had = host.shadowRoot.activeElement?.localName === 'td';
-            toMonth(mon(props.month));
-            had && cell()?.focus();
+            if (heard('month') && mon(props.month) != null)
+                toMonthKeepingFocus(mon(props.month));
         }));
         watch.observe(host, { attributeFilter: ['value', 'open', 'month', 'rev'] });
         overrideProp('value', () => peek(() => out($$.v)), (v) => peek(() => set(norm(v))));
         overrideProp('open', () => peek(() => !!$$.open), (v) => peek(() => cal.popover && !props.disabled && cal.togglePopover(!!v)));
-        overrideProp('month', () => iso(ymd(vy, vm, 1)).slice(0, 7), (v) => peek(() => mon(v) != null && toMonth(mon(v))));
+        overrideProp('month', () => iso(ymd(vy, vm, 1)).slice(0, 7), (v) => peek(() => mon(v) != null && toMonthKeepingFocus(mon(v))));
         const revert = () => peek(() => (set(norm(props.value)), sync()));
         defineHostProp('revert', { value: revert });
         // Forms: until Rocket can make this element form-associated, join the

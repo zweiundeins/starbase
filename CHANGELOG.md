@@ -12,6 +12,13 @@ All notable changes to this project are documented here. The format follows
 
 - **lith v0.5.10.** No changes for Starbase; lith now embeds the same Datastar build as Starbase (`datastar@5f98646d7d3d`).
 
+### Fixed
+
+#### Components
+
+- **`sb-select`:** a searchable or remote single select with a value no longer empties its field to the placeholder when the list opens, which made the value look gone. The field keeps the chosen label, selected, so typing replaces it; the list shows every option until the user types.
+- **`sb-date-picker`:** setting the `month` property while the focus is in the calendar keeps the focus on a day, as the attribute did. It got lost when the focused day sat in a row the new month doesn't have (30 November 2026 to October).
+
 ## [0.11.2] - 2026-11-19
 
 Rocket components around morphed content re-scope once per frame instead of once per patched element, so a frame patching hundreds of elements inside components no longer blocks the page for most of a second.
