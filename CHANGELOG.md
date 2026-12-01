@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-01
+
+Dates with month names, and statuses told by shape as well as colour: sb-date-picker's `format="medium"` shows and reads "27 Nov 2026", and sb-toast and sb-alert show a dot, check, exclamation mark or cross. A searchable select keeps its value in sight when it opens.
+
 ### Added
 
 #### Components
@@ -545,7 +549,8 @@ The first release: a community gallery of Rocket web components for Datastar.
 
 - Datastar's morph is not re-entrant with Rocket components that are reordered by id. See `docs/repro/rocket-morph-reentrancy/` for a minimal reproduction and a proposed upstream fix. Starbase avoids the pattern.
 
-[Unreleased]: https://github.com/zweiundeins/starbase/compare/v0.11.2...HEAD
+[Unreleased]: https://github.com/zweiundeins/starbase/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/zweiundeins/starbase/compare/v0.11.2...v0.12.0
 [0.11.2]: https://github.com/zweiundeins/starbase/compare/v0.11.1...v0.11.2
 [0.11.1]: https://github.com/zweiundeins/starbase/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/zweiundeins/starbase/compare/v0.10.0...v0.11.0
