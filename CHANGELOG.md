@@ -17,6 +17,7 @@ All notable changes to this project are documented here. The format follows
 
 #### Site and server
 
+- **Bundle budget:** the component bundle's budget is 112 KiB (brotli), up from 104 KiB: with the date picker's month names and the status shapes, the bundle reached 104.3 KiB, and pages would have loaded the autoloader instead. `TestBundleFitsBudget` now fails when the bundle outgrows its budget.
 - **lith v0.5.10.** No changes for Starbase; lith now embeds the same Datastar build as Starbase (`datastar@5f98646d7d3d`).
 
 ### Fixed
