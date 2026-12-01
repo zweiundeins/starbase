@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+#### Components
+
+- **`sb-date-picker`:** `format="medium"` shows the date with the month's short name in the element's language, `27 Nov 2026` in British English, `27. Nov. 2026` in German and `Nov 27, 2026` in US English, also in ranges (`27 Nov 2026 – 3 Dec 2026`), with `time` (`27 Nov 2026, 14:30`) and in the time row. The field reads short and long month names in any case, with or without the language's dots, and the numeric form as before: `<sb-date-picker format="medium" lang="en-GB" value="2026-11-27">` takes `27 november 2026` and `27/11/2026`. The value stays ISO, and the placeholder the numeric pattern. The default, `numeric`, is unchanged. In the templ wrappers it is `Format sb.DatePickerFormat`.
+
 ### Changed
 
 #### Site and server

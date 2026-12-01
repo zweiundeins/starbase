@@ -1357,6 +1357,7 @@ func DatePicker(p DatePickerProps) templ.Component {
 		e.bool("open", p.Open)
 		e.bool("inline", p.Inline)
 		e.str("label", p.Label)
+		e.enum("format", string(p.Format), "numeric", "medium")
 		e.str("placeholder", p.Placeholder)
 		e.str("apply-label", p.ApplyLabel)
 		e.str("choose-label", p.ChooseLabel)
@@ -1453,8 +1454,16 @@ type DatePickerProps struct {
 	// Visible label, and the accessible name of the calendar. Attribute label.
 	Label string
 
-	// Placeholder text (default: the locale's date pattern, e.g. dd.mm.yyyy,
-	// or with time dd.mm.yyyy, hh:mm). Attribute placeholder.
+	// How the field shows a date: numeric in the language's order (27/11/2026
+	// in en-GB), or medium with the month's short name (27 Nov 2026, de 27.
+	// Nov. 2026, en-US Nov 27, 2026). medium also reads month names, short or
+	// long, and the numeric form. The value stays ISO. Attribute format;
+	// default "numeric".
+	Format DatePickerFormat
+
+	// Placeholder text (default: the locale's numeric date pattern, e.g.
+	// dd.mm.yyyy, or with time dd.mm.yyyy, hh:mm, also with format="medium").
+	// Attribute placeholder.
 	Placeholder string
 
 	// With time: the text of the button that commits the calendar's date and
@@ -1530,6 +1539,19 @@ type DatePickerMode string
 const (
 	DatePickerModeSingle DatePickerMode = "single"
 	DatePickerModeRange  DatePickerMode = "range"
+)
+
+// DatePickerFormat is a value of DatePickerProps.Format: How the field shows a
+// date: numeric in the language's order (27/11/2026 in en-GB), or medium with
+// the month's short name (27 Nov 2026, de 27. Nov. 2026, en-US Nov 27, 2026).
+// medium also reads month names, short or long, and the numeric form. The
+// value stays ISO.
+type DatePickerFormat string
+
+// The values of DatePickerFormat; the zero value leaves the attribute out ("numeric").
+const (
+	DatePickerFormatNumeric DatePickerFormat = "numeric"
+	DatePickerFormatMedium  DatePickerFormat = "medium"
 )
 
 // Details renders <sb-details>: A disclosure panel that animates open, alone

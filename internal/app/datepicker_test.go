@@ -664,3 +664,158 @@ try {
 }
 await report()
 `
+
+// TestDatePickerFormat checks sb-date-picker's format="medium" in Chrome: the field shows the
+// month's short name in the element's language (also in ranges, with time and in the time row's
+// label), reads it back with short and long names and the numeric form, refuses other text, and
+// shows a value a server morph brings in the same way. The default, numeric, is unchanged.
+func TestDatePickerFormat(t *testing.T) {
+	copyRows(t, probeBundle(t, "/", pdPrelude+morphJS+datePickerFormatJS, map[string]http.HandlerFunc{"/__test/morph": morphHandler}))
+}
+
+const datePickerFormatJS = `
+const box = document.createElement('div')
+document.body.prepend(box)
+await customElements.whenDefined('sb-date-picker')
+let n = 0
+const make = async (attrs = {}) => {
+	const el = document.createElement('sb-date-picker')
+	el.id = 'fmt' + ++n
+	for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v)
+	box.append(el)
+	await settle()
+	return el
+}
+const group = async (name, fn) => {
+	try {
+		await fn()
+	} catch (e) {
+		rows.push({ step: name, error: String(e?.stack || e) })
+	}
+}
+const input = (el) => el.shadowRoot.querySelector('#i')
+const field = (el) => input(el).value.replace(/\s/g, ' ')
+const invalid = (el) => input(el).getAttribute('aria-invalid')
+const typeIn = async (el, s) => {
+	const i = input(el)
+	i.value = s
+	i.dispatchEvent(new Event('input', { bubbles: true }))
+	i.dispatchEvent(new Event('change'))
+	await settle()
+}
+const events = (el) => {
+	const log = []
+	el.addEventListener('sb-change', (e) => log.push(e.detail.value))
+	return log
+}
+
+await group('display', async () => {
+	for (const [lang, want] of [['en-GB', '27 Nov 2026'], ['de', '27. Nov. 2026'], ['en-US', 'Nov 27, 2026']]) {
+		const el = await make({ format: 'medium', lang, value: '2026-11-27' })
+		check(lang + ': medium shows the short month name', [field(el), el.value], [want, '2026-11-27'])
+		el.remove()
+	}
+	const num = await make({ lang: 'en-GB', value: '2026-11-27' })
+	const med = await make({ lang: 'en-GB', value: '2026-11-27', format: 'medium' })
+	check('numeric is the default, as before', [field(num), input(num).placeholder], ['27/11/2026', 'dd/mm/yyyy'])
+	check('medium keeps the numeric pattern as its placeholder', input(med).placeholder, 'dd/mm/yyyy')
+	num.value = '2026-12-03'
+	num.setAttribute('format', 'medium')
+	await settle()
+	check('a new format shows the local value in it', [field(num), num.value], ['3 Dec 2026', '2026-12-03'])
+	num.setAttribute('format', 'numeric')
+	await settle()
+	check('and back', field(num), '03/12/2026')
+	num.remove()
+	med.remove()
+})
+
+await group('typing', async () => {
+	for (const [lang, s, want] of [
+		['en-GB', '27 Nov 2026', '2026-11-27'],
+		['en-GB', '28 november 2026', '2026-11-28'],
+		['en-GB', '1 DEC 2026', '2026-12-01'],
+		['en-GB', '2 Sep 2026', '2026-09-02'],
+		['en-GB', '29/11/2026', '2026-11-29'],
+		['en-GB', '2026-11-30', '2026-11-30'],
+		['de', '27. Nov. 2026', '2026-11-27'],
+		['de', '28. November 2026', '2026-11-28'],
+		['de', '3 märz 2027', '2027-03-03'],
+		['de', '29.11.2026', '2026-11-29'],
+		['en-US', 'Nov 27, 2026', '2026-11-27'],
+		['en-US', 'november 28 2026', '2026-11-28'],
+		['en-US', '11/29/2026', '2026-11-29'],
+	]) {
+		const el = await make({ format: 'medium', lang, value: '2026-01-01' })
+		const log = events(el)
+		await typeIn(el, s)
+		check(lang + ' "' + s + '"', [el.value, invalid(el), log], [want, 'false', [want]])
+		el.remove()
+	}
+	for (const [lang, s] of [['en-GB', '27 Foo 2026'], ['en-GB', '27 Nov Dec 2026'], ['en-GB', '31 Nov 2026'], ['en-GB', 'Nov 2026'], ['en-GB', 'Nov 27 2026'], ['en-GB', '27 Nov 26'], ['de', '27 Ju 2026'], ['fr', '27 jui 2026']]) {
+		const el = await make({ format: 'medium', lang, value: '2026-01-01' })
+		const log = events(el)
+		await typeIn(el, s)
+		check(lang + ' "' + s + '" is invalid, without an event', [el.value, invalid(el), log], ['2026-01-01', 'true', []])
+		el.remove()
+	}
+	const num = await make({ lang: 'en-GB', value: '2026-01-01' })
+	await typeIn(num, '27 Nov 2026')
+	check('numeric reads no month names, as before', [num.value, invalid(num)], ['2026-01-01', 'true'])
+	num.remove()
+})
+
+await group('range', async () => {
+	const el = await make({ format: 'medium', mode: 'range', lang: 'en-GB', value: '{"start":"2026-11-27","end":"2026-12-03"}' })
+	check('a range shows both ends in medium', field(el), '27 Nov 2026 – 3 Dec 2026')
+	const log = events(el)
+	await typeIn(el, '1 Dec 2026 - 5 december 2026')
+	check('a typed medium range', [el.value, log], [{ start: '2026-12-01', end: '2026-12-05' }, [{ start: '2026-12-01', end: '2026-12-05' }]])
+	await typeIn(el, '7 Dec 2026 – 06/12/2026')
+	check('medium and numeric ends together', el.value, { start: '2026-12-06', end: '2026-12-07' })
+	el.remove()
+})
+
+await group('time', async () => {
+	const el = await make({ format: 'medium', time: '', lang: 'en-GB', value: '2026-11-27T14:30' })
+	check('with time: the date medium, the time as before', field(el), '27 Nov 2026, 14:30')
+	check('placeholder with time stays numeric', input(el).placeholder.replace(/\s/g, ' '), 'dd/mm/yyyy, hh:mm')
+	for (const [s, want] of [['28 Nov 2026, 09:15', '2026-11-28T09:15'], ['29 november 2026 9:15 pm', '2026-11-29T21:15'], ['30/11/2026 08:00', '2026-11-30T08:00']]) {
+		await typeIn(el, s)
+		check('with time: "' + s + '"', [el.value, invalid(el)], [want, 'false'])
+	}
+	await typeIn(el, '28 Nov 2026 Uhr 09:15')
+	check('a word the format doesn\'t write is invalid', [el.value, invalid(el)], ['2026-11-30T08:00', 'true'])
+	el.remove()
+
+	const us = await make({ format: 'medium', time: '', lang: 'en-US', value: '2026-11-27T14:30' })
+	check('en-US with time', field(us), 'Nov 27, 2026, 02:30 PM')
+	await typeIn(us, 'Nov 28, 2026, 9:15 AM')
+	check('en-US typed with time', us.value, '2026-11-28T09:15')
+	us.remove()
+
+	const de = await make({ format: 'medium', time: '', lang: 'de', value: '2026-11-27T14:30' })
+	check('de with time', field(de), '27. Nov. 2026, 14:30')
+	await typeIn(de, field(de).replace('27', '28'))
+	check('de: the shown text reads back', de.value, '2026-11-28T14:30')
+	de.remove()
+
+	const r = await make({ format: 'medium', time: '', inline: '', mode: 'range', lang: 'en-GB', value: '{"start":"2026-11-27T09:00","end":"2026-12-03T18:00"}' })
+	check('a range with time in medium', field(r), '27 Nov 2026, 09:00 – 3 Dec 2026, 18:00')
+	const labels = [...r.shadowRoot.querySelectorAll('[part~=time-label]')].map((s) => s.textContent.replace(/\s/g, ' '))
+	check('the time row\'s labels follow format', labels, ['27 Nov 2026', '3 Dec 2026'])
+	r.remove()
+})
+
+await group('morphs', async () => {
+	const el = await make({ format: 'medium', lang: 'en-GB', value: '2026-11-27' })
+	await morph('<sb-date-picker id="' + el.id + '" format="medium" lang="en-GB" value="2026-12-24"></sb-date-picker>')
+	check('a morphed value shows in medium', [field(el), el.value], ['24 Dec 2026', '2026-12-24'])
+	await morph('<sb-date-picker id="' + el.id + '" lang="en-GB" value="2026-12-24"></sb-date-picker>')
+	check('a morph that drops format shows numeric', field(el), '24/12/2026')
+	el.remove()
+})
+
+check('no errors', errors, [])
+await report()
+`

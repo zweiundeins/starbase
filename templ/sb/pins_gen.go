@@ -8,8 +8,8 @@ const (
 	release           = "0.11.2"
 	datastarPath      = "/c/datastar@5f98646d7d3d/datastar-rocket.js"
 	datastarIntegrity = "sha384-AfXVdZ/qxhMEHK4Nz/pJT6jl9xm3HGMBLBtC9yRuU5A7AQtXHYC0x6ap034vDqBV"
-	snapshot          = "5a35d7805327"
-	snapshotIntegrity = "sha384-bCML3BMebbSx1mxBWVjzkY1p/MsFJEaqgCt6fFZVavdBeEpo05PoLW8nR56R6REV"
+	snapshot          = "9359c7979fa8"
+	snapshotIntegrity = "sha384-Mzg2cIRNArzTvD2hiSAiu+0fdu81qODeMyVGv6jTWcxxvRSR0MpLQla3yYcoWc21"
 )
 
 var pinOrder = []Tag{TagAlert, TagAutoloader, TagBentoWorkspace, TagBusy, TagButton, TagCard, TagCheckbox, TagCheckboxGroup, TagCodeEditor, TagCodePlayground, TagContextMenu, TagCopyButton, TagCountUp, TagDataTable, TagDatePicker, TagDetails, TagDragGroup, TagDrawer, TagDropdown, TagECharts, TagGauge, TagImageCompare, TagInlineEdit, TagInput, TagKanbanBoard, TagMeter, TagModal, TagNebula, TagOdometer, TagPixelBoard, TagPopover, TagQRCode, TagRadioGroup, TagRange, TagRating, TagRelativeTime, TagSelect, TagSlider, TagSortableList, TagSortableTree, TagSparkline, TagStarfield, TagTabs, TagThemeSwitch, TagToast, TagTableOfContents, TagToggle, TagTooltip, TagTree, TagTypewriter, TagVirtualScroll, TagVoxel}
@@ -77,8 +77,8 @@ var pins = map[Tag]pin{
 		deps:      []Tag{TagVirtualScroll},
 	},
 	TagDatePicker: {
-		bundle:    "date-picker@808053772d62/date-picker.bundle.min.js",
-		integrity: "sha384-aQbNmAooLYmvxliBNCQPFN/EYqtrgrKS6DGvRDo9tzU0tYWSVan7G7wzP98whn/7",
+		bundle:    "date-picker@c15b14b08b1f/date-picker.bundle.min.js",
+		integrity: "sha384-Cn9YHbmpBLBPsEOP1JRhxIVmZHzZukM8/Xs9sm0WaQYDdBqlQmEuvg3REdGPXeha",
 	},
 	TagDetails: {
 		bundle:    "details@944a4431231b/details.bundle.min.js",
