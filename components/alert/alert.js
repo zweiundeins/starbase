@@ -5,6 +5,16 @@ import { rocket } from 'datastar'
 // styleable from the page, morph-proof, and survives a move.
 const statesOf = new WeakMap()
 
+// Pixel corners for the info light: notches every corner by p, a dot at 0.
+const notch = (p, box = '') => `var(--_nc, polygon(${p} 0, calc(100% - ${p}) 0, calc(100% - ${p}) ${p}, 100% ${p}, 100% calc(100% - ${p}), calc(100% - ${p}) calc(100% - ${p}), calc(100% - ${p}) 100%, ${p} 100%, ${p} calc(100% - ${p}), 0 calc(100% - ${p}), 0 ${p}, ${p} ${p})${box})`
+// Status glyphs on a 14px light, one letter per coordinate in px (a = 0), loops apart by a space.
+// Each corner is two points: one at --sb-notch: 1, 1px apart along its edges (a smooth outline) at 0.
+const glyph = (s) => `polygon(${s.split(' ').flatMap((l) => {
+	const p = l.match(/../g).map((q) => [...q].map((c) => c.charCodeAt() - 97))
+	const v = p.flatMap((q, i) => [p.at(i - 1), p[(i + 1) % p.length]].map((o) => q.map((x, k) => `calc(${x}px + ${Math.sign(o[k] - x)}px * (1 - var(--_notch)))`).join(' ')))
+	return [...v, v[0]]
+})})`
+
 const styles = /* css */ `
 :host {
 	--_bg: var(--sb-surface-inset, #0B1224);
@@ -12,6 +22,7 @@ const styles = /* css */ `
 	--_text: var(--sb-text-1, #F3F4FA);
 	--_muted: var(--sb-text-2, #AEBBDD);
 	--_radius: var(--sb-radius, 8px);
+	--_notch: var(--sb-notch, 1);
 	display: block;
 }
 :host([hidden]) { display: none; }
@@ -39,17 +50,23 @@ const styles = /* css */ `
 .success { --_tone: var(--sb-ok, #6EF59A); }
 .warning { --_tone: var(--sb-warn, #F5C451); }
 .danger { --_tone: var(--sb-danger, #F2777A); }
-/* A pixel "status light": corners notched by --sb-notch, a dot at 0. */
+/* A pixel "status light" shaped per status: a dot, a check, "!" and a cross. */
 .light {
-	--_n: calc(3px * var(--sb-notch, 1));
-	--_m: calc(12px - var(--_n));
-	inline-size: 12px;
-	block-size: 12px;
-	margin-block-start: 0.3em;
-	border-radius: calc(6px - 2 * var(--_n));
+	inline-size: 14px;
+	block-size: 14px;
+	margin-block-start: calc(0.3em - 1px);
 	background: var(--_tone);
-	clip-path: var(--_nc, polygon(var(--_n) 0, var(--_m) 0, var(--_m) var(--_n), 12px var(--_n), 12px var(--_m), var(--_m) var(--_m), var(--_m) 12px, var(--_n) 12px, var(--_n) var(--_m), 0 var(--_m), 0 var(--_n), var(--_n) var(--_n)));
 }
+.info .light {
+	box-sizing: border-box;
+	padding: 2px;
+	background-clip: content-box;
+	clip-path: ${notch('calc(2px * var(--_notch))', ' content-box')};
+	border-radius: calc(7px * (1 - var(--_notch)));
+}
+.success .light { clip-path: ${glyph('afcfchehejgjghihifkfkdmdmbobofmfmhkhkjijilglgnenelclcjaj')}; }
+.warning .light { clip-path: ${glyph('fifajaji fkjkjofo')}; }
+.danger .light { clip-path: ${glyph('aaeaecgcgeieickckaoaoememgkgkimimkokookokmimikgkgmemeoaoakckcieiegcgceae')}; }
 /* Tones are fills, too light for text on light schemes: mixed toward the text
    in oklab, which keeps the hue (oklch rotates it). */
 .heading { display: block; color: light-dark(color-mix(in oklab, var(--_tone) 70%, var(--_text)), var(--_tone)); font-weight: 700; }
@@ -122,7 +139,7 @@ rocket('sb-alert', {
 	// The close icon's paths are bare lines, so there is nothing to fill.
 	render: ({ html, props: { variant, heading, closable, dismissLabel } }) => html`
 		<div class="alert ${variant}" part="alert" role="${variant === 'danger' || variant === 'warning' ? 'alert' : 'status'}">
-			<slot name="icon"><span class="light" aria-hidden="true"></span></slot>
+			<slot name="icon"><span class="light" part="light light-${variant}" aria-hidden="true"></span></slot>
 			<div>
 				${heading ? html`<strong class="heading" part="heading">${heading}</strong>` : null}
 				<div class="msg" part="message"><slot></slot></div>

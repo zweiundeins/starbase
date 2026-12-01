@@ -8,16 +8,16 @@ const (
 	release           = "0.11.2"
 	datastarPath      = "/c/datastar@5f98646d7d3d/datastar-rocket.js"
 	datastarIntegrity = "sha384-AfXVdZ/qxhMEHK4Nz/pJT6jl9xm3HGMBLBtC9yRuU5A7AQtXHYC0x6ap034vDqBV"
-	snapshot          = "9359c7979fa8"
-	snapshotIntegrity = "sha384-Mzg2cIRNArzTvD2hiSAiu+0fdu81qODeMyVGv6jTWcxxvRSR0MpLQla3yYcoWc21"
+	snapshot          = "4677f12af4f9"
+	snapshotIntegrity = "sha384-BDjTNV+UfDr2rcBk1zmtZTujli9QBdxgfG1rxs9A0D5Q2rz/xmDkPAxPjgcbxADM"
 )
 
 var pinOrder = []Tag{TagAlert, TagAutoloader, TagBentoWorkspace, TagBusy, TagButton, TagCard, TagCheckbox, TagCheckboxGroup, TagCodeEditor, TagCodePlayground, TagContextMenu, TagCopyButton, TagCountUp, TagDataTable, TagDatePicker, TagDetails, TagDragGroup, TagDrawer, TagDropdown, TagECharts, TagGauge, TagImageCompare, TagInlineEdit, TagInput, TagKanbanBoard, TagMeter, TagModal, TagNebula, TagOdometer, TagPixelBoard, TagPopover, TagQRCode, TagRadioGroup, TagRange, TagRating, TagRelativeTime, TagSelect, TagSlider, TagSortableList, TagSortableTree, TagSparkline, TagStarfield, TagTabs, TagThemeSwitch, TagToast, TagTableOfContents, TagToggle, TagTooltip, TagTree, TagTypewriter, TagVirtualScroll, TagVoxel}
 
 var pins = map[Tag]pin{
 	TagAlert: {
-		bundle:    "alert@2e2b7ff932ca/alert.bundle.min.js",
-		integrity: "sha384-ETUnEm5TOEzWTncD0r/k6xLGFO80yIVTyE8qVMfIhu668XCpS/MqK/KhiZru9RsR",
+		bundle:    "alert@9940310e3e41/alert.bundle.min.js",
+		integrity: "sha384-6b/5HhNVkcNNWV8i6/Fq+79t5VCwXjx8wzpgPKIrImG6tX9EXSxGqxKwh0yatJl4",
 	},
 	TagAutoloader: {
 		bundle:    "autoloader@ad9bda111796/autoloader.bundle.min.js",
@@ -200,8 +200,8 @@ var pins = map[Tag]pin{
 		integrity: "sha384-W6kxd255Nx+kuSXffTRP3TCZG+1AbUBzYfIXBz/2xbGDWR6J5LTXxa03yHqIK3vF",
 	},
 	TagToast: {
-		bundle:    "toast@936b34a2cccc/toast.bundle.min.js",
-		integrity: "sha384-+74TkQKw84wfBsAM+JH4dRsbIpMy5I78j6GA4/emJAbXG0KAIl29EMj9M7V+TDgO",
+		bundle:    "toast@5c320001d411/toast.bundle.min.js",
+		integrity: "sha384-x43/30KuKtlmE6bkjbn2IG3y70mKFylYSK1Qgqf+yI3zCp/TABOrO7T2U13KjES6",
 	},
 	TagTableOfContents: {
 		bundle:    "toc@143d084c3840/toc.bundle.min.js",

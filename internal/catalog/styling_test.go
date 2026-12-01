@@ -86,9 +86,18 @@ func TestStylingDocs(t *testing.T) {
 				parts[p] = true
 			}
 		}
+		// A name ending in "-" is a prefix the source completes (part="light light-${variant}").
+		named := func(p string) bool {
+			for q := range parts {
+				if q == p || strings.HasSuffix(q, "-") && strings.HasPrefix(p, q) {
+					return true
+				}
+			}
+			return false
+		}
 		for _, m := range stylingPartRe.FindAllStringSubmatch(section, -1) {
 			for _, p := range strings.Fields(m[1]) {
-				if !parts[p] {
+				if !named(p) {
 					t.Errorf("%s: Styling mentions ::part(%s), but no element has part %q", c.Slug, m[1], p)
 				}
 			}

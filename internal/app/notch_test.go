@@ -222,14 +222,15 @@ const imageCompareNotchJS = `
 	check('the tags: capitals, as written when smooth', await caps(el, '.tag'), ['uppercase', 'none'])
 `
 
+// The info light (the others are glyphs: TestStatusLightShapes).
 const toastNotchJS = `
-	const el = await make('<sb-toast placement="inline" duration="0" toasts=\'[{"id":"a","variant":"ok","title":"Docked"}]\'></sb-toast>')
+	const el = await make('<sb-toast placement="inline" duration="0" toasts=\'[{"id":"a","variant":"info","title":"Docked"}]\'></sb-toast>')
 	await until(() => el.shadowRoot.querySelector('.light'))
 	const look = () => [cs(el, '.light').clipPath, cs(el, '.light').borderRadius]
 	await notch('1')
-	check('notch 1: the notched status light', look(), ['polygon(3px 0px, calc(100% - 3px) 0px, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0px calc(100% - 3px), 0px 3px, 3px 3px)', '0px'])
+	check('notch 1: the notched status light', look(), ['polygon(2px 0px, calc(100% - 2px) 0px, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0px calc(100% - 2px), 0px 2px, 2px 2px) content-box', '0px'])
 	await notch('0')
-	check('notch 0: a dot, not clipped', look(), ['none', '6px'])
+	check('notch 0: a dot, not clipped', look(), ['none', '7px'])
 `
 
 const tocNotchJS = `
@@ -252,7 +253,7 @@ try {
 	style.textContent = '.shadowed::part(item checked), .shadowed::part(trigger), .shadowed::part(menu) { box-shadow: 0 4px 0 0 rgb(255 0 0); }'
 	document.head.append(style)
 	const fixtures = {
-		'sb-alert': '<sb-alert variant="success" heading="Docked">Bay 4.</sb-alert>',
+		'sb-alert': '<sb-alert heading="Docked">Bay 4.</sb-alert>',
 		'sb-busy': '<sb-busy busy variant="bar" value="40"></sb-busy>',
 		'sb-busy ': '<sb-busy busy variant="skeleton"></sb-busy>',
 		'sb-checkbox': '<sb-checkbox label="Shields" checked></sb-checkbox>',

@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 #### Components
 
 - **`sb-date-picker`:** `format="medium"` shows the date with the month's short name in the element's language, `27 Nov 2026` in British English, `27. Nov. 2026` in German and `Nov 27, 2026` in US English, also in ranges (`27 Nov 2026 – 3 Dec 2026`), with `time` (`27 Nov 2026, 14:30`) and in the time row. The field reads short and long month names in any case, with or without the language's dots, and the numeric form as before: `<sb-date-picker format="medium" lang="en-GB" value="2026-11-27">` takes `27 november 2026` and `27/11/2026`. The value stays ISO, and the placeholder the numeric pattern. The default, `numeric`, is unchanged. In the templ wrappers it is `Format sb.DatePickerFormat`.
+- **`sb-toast` and `sb-alert`:** the status light is the part `light`, and also `light-<variant>` (`light-ok`, `light-danger`…), so a page can restyle one status alone with `::part(light-danger)`. sb-alert's `icon` slot still replaces it.
 
 ### Changed
 
@@ -24,6 +25,7 @@ All notable changes to this project are documented here. The format follows
 
 - **`sb-select`:** a searchable or remote single select with a value no longer empties its field to the placeholder when the list opens, which made the value look gone. The field keeps the chosen label, selected, so typing replaces it; the list shows every option until the user types.
 - **`sb-date-picker`:** setting the `month` property while the focus is in the calendar keeps the focus on a day, as the attribute did. It got lost when the focused day sat in a row the new month doesn't have (30 November 2026 to October).
+- **`sb-toast` and `sb-alert`:** the status is no longer told by colour alone (WCAG 1.4.1). The status light has a shape per variant: a dot for info, a check for ok and success, an exclamation mark for warn and warning, a cross for danger. They are pixel shapes at `--sb-notch: 1` and smooth at `0`, and stay visible in forced colours. The light grows from 12 to 14 px so the shapes read.
 
 ## [0.11.2] - 2026-11-19
 

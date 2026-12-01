@@ -73,8 +73,8 @@ Style it from your page's CSS, without changing the component or importing anyth
 
 - **Fonts:** the heading and the message use your page's font.
 - **Colours:** each variant has a tone: `--sb-info`, `--sb-ok` (success), `--sb-warn` (warning) or `--sb-danger`. It colours the status light and the heading (unless the page's `color-scheme` is dark, the heading mixes it with `--sb-text-1`, for contrast), and tints the border and the background. The box is `--sb-surface-inset` with a `--sb-border` edge, the message `--sb-text-2` (the close button turns `--sb-text-1` on hover), the corners `--sb-radius`.
-- **Status light:** a pixel shape notched by `--sb-notch`, a dot at `0`. The `icon` slot replaces it, e.g. with an icon per variant so the tone isn't told by colour alone; give your icon `aria-hidden="true"` when the text names the severity. In forced colours (Windows High Contrast) the light is drawn in `CanvasText`.
-- **Parts:** `alert` (the box), `heading` and `message`. Your page's `::part()` rules win over the component's own, without `!important`.
+- **Status light:** a shape per variant, so the tone is not told by colour alone: a dot for info, a check for success, an exclamation mark for warning and a cross for danger. They are pixel shapes that turn smooth at `--sb-notch: 0` (the dot round). The `icon` slot replaces the light with your own icon; give it `aria-hidden="true"` when the text names the severity. In forced colours (Windows High Contrast) the light is drawn in `CanvasText`.
+- **Parts:** `alert` (the box), `heading`, `message` and `light`, the status light, which is also `light-info`, `light-success`, `light-warning` or `light-danger` by variant, so `::part(light-danger)` restyles one status alone. Your page's `::part()` rules win over the component's own, without `!important`.
 - **State:** a closed alert (dismissed, `open="false"` or `hide()`) matches `sb-alert:state(closed)` and takes no space in the layout, like one with the `hidden` attribute.
 
 ```html preview
