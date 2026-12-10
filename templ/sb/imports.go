@@ -192,7 +192,7 @@ func CatalogAutoloader() Asset { return Asset{"/c/@" + snapshot + "/autoloader.j
 const Snapshot = snapshot
 
 // Release is the newest Starbase release when the wrappers were generated,
-// from its CHANGELOG, without the tag's "v" ("0.12.0" for the tag v0.12.0).
+// from its CHANGELOG, without the tag's "v" ("0.12.1" for the tag v0.12.1).
 // It changes only with a release, whose
 // commit regenerates the wrappers. A host that vendors Starbase's files
 // with a lock naming the release compares it with Release, so the files
