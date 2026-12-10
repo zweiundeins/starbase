@@ -420,3 +420,35 @@ try {
 }
 await report()
 `
+
+// Arrow keys past the first or last row move nothing and add no row: reading
+// past the end of a signal array creates that entry, which rendered as "undefined".
+func TestTreeKeysStayInRows(t *testing.T) {
+	copyRows(t, probeBundle(t, "/", pdPrelude+treeKeysJS, nil))
+}
+
+const treeKeysJS = `
+try {
+	const box = document.createElement('div')
+	box.innerHTML = '<sb-tree expanded="sol earth" items=\'[{"id":"sol","label":"Sol","children":[{"id":"venus","label":"Venus"},{"id":"earth","label":"Earth","children":[{"id":"moon","label":"Moon"}]}]}]\'></sb-tree>' +
+		'<sb-tree items=\'[{"id":"a","label":"A"}]\'></sb-tree>'
+	document.body.prepend(box)
+	await customElements.whenDefined('sb-tree')
+	const [tree, empty] = box.querySelectorAll('sb-tree')
+	await until(() => tree.shadowRoot?.querySelectorAll('.label').length === 4)
+	await settle()
+	const labels = () => [...tree.shadowRoot.querySelectorAll('.label')].map((l) => l.textContent)
+	const focused = () => tree.shadowRoot.activeElement?.querySelector('.label')?.textContent
+	const key = async (k) => (press(tree.shadowRoot.activeElement, k), await settle())
+	tree.shadowRoot.querySelector('[data-id=sol]').focus()
+	for (const k of ['ArrowUp', 'ArrowUp']) await key(k)
+	check('ArrowUp on the first row: no row added, the focus stays', [labels(), focused()], [['Sol', 'Venus', 'Earth', 'Moon'], 'Sol'])
+	for (const k of ['End', 'ArrowDown', 'ArrowDown']) await key(k)
+	check('ArrowDown on the last row: no row added, the focus stays', [labels(), focused()], [['Sol', 'Venus', 'Earth', 'Moon'], 'Moon'])
+	check('reading an empty single value adds nothing', [empty.value, empty.value, [...empty.shadowRoot.querySelectorAll('[aria-selected=true]')].length], ['', '', 0])
+	check('no errors', errors, [])
+} catch (e) {
+	rows.push({ step: 'script', error: String(e?.stack || e) })
+}
+await report()
+`

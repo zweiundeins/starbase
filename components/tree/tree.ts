@@ -363,7 +363,7 @@ rocket('sb-tree', {
 		watch.observe(host, { attributeFilter: ['value', 'expanded', 'rev'] })
 		cleanup(() => watch.disconnect())
 
-		const value = (): string | string[] => (props.selection === 'multiple' ? [...$$.selected] : $$.selected[0] ?? '')
+		const value = (): string | string[] => (props.selection === 'multiple' ? [...$$.selected] : $$.selected.length ? $$.selected[0] : '')
 		overrideProp('value', () => peek(value), (v) => peek(() => ($$.selected = ids(v))))
 		// Commands: the attribute is the server's value, $$.selected the local one
 		// (compared as sets: in multiple mode the click order doesn't matter).
@@ -444,7 +444,8 @@ rocket('sb-tree', {
 			const e = evt as KeyboardEvent
 			// Alt+Left is the browser's Back, Ctrl+Enter a link in a new tab.
 			if (e.altKey || e.ctrlKey || e.metaKey) return
-			const rows: Row[] = $$.rows
+			// A copy: reading past the end of a signal array creates that row.
+			const rows: Row[] = [...$$.rows]
 			const i = rows.findIndex((r) => r.id === $$.focus)
 			const r = rows[i]
 			if (!r) return

@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+#### Components
+
+- **`sb-tree`:** ArrowDown on the last row no longer adds an empty row labelled "undefined" (on component pages, gallery cards and wherever a tree took the focus). The key handler read one row past the end of a signal array, which creates that entry.
+
 ## [0.12.0] - 2026-12-01
 
 Dates with month names, and statuses told by shape as well as colour: sb-date-picker's `format="medium"` shows and reads "27 Nov 2026", and sb-toast and sb-alert show a dot, check, exclamation mark or cross. A searchable select keeps its value in sight when it opens.
