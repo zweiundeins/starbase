@@ -1135,8 +1135,10 @@ type CountUpProps struct {
 //   - sb-row-activate: Enter or a double click on a row (not on a link in it).
 //     detail: { key }.
 //   - sb-cell-activate: A click or middle click on a link in a cell, or Enter
-//     on its cell. detail: { key, column, value, href }. Cancelable:
-//     preventDefault() stops the navigation, for an in-page action instead.
+//     on its cell or link. detail: { key, column, value, index, href }: in a
+//     cell with several values, value is the item's and index its position (0
+//     for a single value). Cancelable: preventDefault() stops the navigation,
+//     for an in-page action instead.
 //   - change: The selection changed.
 //   - sb-change: The selection changed. detail: { name, value } (an array of
 //     row keys): ready for a command.
@@ -1179,6 +1181,8 @@ func DataTable(p DataTableProps) templ.Component {
 		e.json("widths", p.Widths, p.Widths == nil)
 		e.str("resize-hint", p.ResizeHint)
 		e.str("reset-widths-label", p.ResetWidthsLabel)
+		e.str("list-separator", p.ListSeparator)
+		e.str("links-hint", p.LinksHint)
 		return e.render(ctx, w)
 	})
 }
@@ -1200,8 +1204,9 @@ type DataTableProps struct {
 	// width is a CSS grid track (a number is px; default minmax(6rem, 1fr));
 	// ch and em resolve in each row's own font, so style header text through
 	// ::part(column), never ::part(header); align is start, center or end. A
-	// row's value for a key is a scalar or a cell object {value, text?,
-	// suffix?, href?, tone?}. Attribute columns, as JSON; nil leaves it out.
+	// row's value for a key is a scalar, a cell object {value, text?, suffix?,
+	// href?, tone?}, or a list of them (an array, or {value?, items}).
+	// Attribute columns, as JSON; nil leaves it out.
 	Columns []Column
 
 	// The rows at hand, objects keyed by column: all of them, or the window
@@ -1209,8 +1214,10 @@ type DataTableProps struct {
 	// object {value, text, suffix, href, tone}: text replaces the formatted
 	// value, suffix follows it muted, href (http, https or mailto) makes it a
 	// link, tone (info, success, warning, danger, neutral) a badge. value is
-	// the sort key. Nothing is rendered as HTML. Attribute rows, as JSON; nil
-	// leaves it out.
+	// the sort key. Several values in one cell are a list: an array of scalars
+	// and cell objects, or {value?, items: [...]}, whose value is its sort key
+	// (else the first item's; an empty list sorts last). Nothing is rendered
+	// as HTML. Attribute rows, as JSON; nil leaves it out.
 	Rows []map[string]any
 
 	// Index of the first row in rows. Attribute offset; 0 (the default) leaves
@@ -1310,6 +1317,16 @@ type DataTableProps struct {
 	// The column picker's reset item. Attribute reset-widths-label; empty
 	// leaves it out, for the default "Reset column widths".
 	ResetWidthsLabel string
+
+	// Read out and copied between the items of a cell that holds several
+	// values; not shown. Attribute list-separator; empty leaves it out, for
+	// the default ", ".
+	ListSeparator string
+
+	// The description of a cell with several links ({count}: how many).
+	// Attribute links-hint; empty leaves it out, for the default "{count}
+	// links, F2 or Enter to choose".
+	LinksHint string
 }
 
 // DataTableSelection is a value of DataTableProps.Selection: How many rows can

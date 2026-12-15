@@ -20,10 +20,11 @@ const internalsOf = (host: HTMLElement) => internals.get(host) ?? internals.set(
 // border-radius takes over).
 const notch = (p: string) => `var(--_nc, polygon(${p} 0, calc(100% - ${p}) 0, calc(100% - ${p}) ${p}, 100% ${p}, 100% calc(100% - ${p}), calc(100% - ${p}) calc(100% - ${p}), calc(100% - ${p}) 100%, ${p} 100%, ${p} calc(100% - ${p}), 0 calc(100% - ${p}), 0 ${p}, ${p} ${p}))`
 
-// A row from the server: its values by column key. A value is a scalar, or
-// a cell object {value, text, suffix, href, tone}.
+// A row from the server: its values by column key. A value is a scalar, a
+// cell object {value, text, suffix, href, tone}, or a list: an array of those,
+// or a cell object with items (and value, its sort key).
 type Row = Record<string, unknown>
-type Cell = { value?: unknown; text?: unknown; suffix?: unknown; href?: unknown; tone?: unknown }
+type Cell = { value?: unknown; text?: unknown; suffix?: unknown; href?: unknown; tone?: unknown; items?: unknown }
 type Align = 'start' | 'center' | 'end'
 // rz: resizable; min: the narrowest it may be dragged; fit: the server's fit width (px).
 type Column = { key: string; label: string; width?: unknown; align: Align; sortable: boolean; rz: boolean; min: number; fit?: number }
@@ -45,6 +46,11 @@ const intl = (host: HTMLElement) => {
 const text = (v: unknown, nf: Intl.NumberFormat) => (typeof v === 'number' ? '⁨' + nf.format(v) + '⁩' : String(v ?? ''))
 const isCell = (v: unknown): v is Cell => v !== null && typeof v === 'object' && !Array.isArray(v)
 const raw = (v: unknown) => (isCell(v) ? v.value : v)
+// A list's items, nested arrays flattened once (deeper ones show as text); null for one value.
+const listOf = (v: unknown): unknown[] | null => {
+	const l = Array.isArray(v) ? v : isCell(v) && Array.isArray(v.items) ? v.items : null
+	return l && l.flat()
+}
 const tones = new Set<unknown>(['info', 'success', 'warning', 'danger', 'neutral'])
 // Only http, https and mailto links: javascript:, data: and the rest stay text.
 const link = (href: unknown) => {
@@ -69,11 +75,18 @@ const rich = (v: unknown, nf: Intl.NumberFormat): Rich => {
 		n: tones.has(v.tone) ? String(v.tone) : false,
 	}
 }
+// A cell's items as rich() shows each: one for a single value.
+const richItems = (v: unknown, nf: Intl.NumberFormat) => (listOf(v) ?? [v]).map((x) => rich(x, nf))
 // Local sorting: numbers by value, the rest as text in the reader's order
 // (numeric: "Io 2" before "Io 10"); missing values last in both directions.
 
 const missing = (v: unknown) => v == null || v === ''
-const sortKey = (v: unknown) => (isCell(v) ? (v.value ?? v.text) : v)
+const keyOf = (v: unknown) => (isCell(v) ? (v.value ?? v.text) : v)
+// A list sorts by its value, else by its first item; an empty one is missing.
+const sortKey = (v: unknown) => {
+	const l = listOf(v)
+	return l ? ((isCell(v) ? v.value : null) ?? keyOf(l[0])) : keyOf(v)
+}
 const keys = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : [])
 const compare =
 	({ key, dir }: Sort, collator: Intl.Collator) =>
@@ -251,7 +264,7 @@ const styles = /* css */ `
 .th button { all: unset; box-sizing: border-box; display: flex; gap: 0.4rem; align-items: center; inline-size: 100%; padding-inline: 0.75rem; cursor: pointer; }
 .th button span { overflow: hidden; text-overflow: ellipsis; }
 /* A clipped cell (data-peek, set on hover and focus) shows its whole text over its neighbours. */
-.cell[data-peek]:is(:hover, :focus) {
+.cell[data-peek]:is(:hover, :focus-within) {
 	inline-size: max-content;
 	min-inline-size: 100%;
 	overflow: visible;
@@ -259,11 +272,11 @@ const styles = /* css */ `
 	background: var(--_hover);
 	box-shadow: 0.375rem 0 0.375rem -0.25rem var(--_peek);
 }
-.row[aria-selected="true"] > .cell[data-peek]:is(:hover, :focus) { background-image: linear-gradient(var(--_sel) 0 0); }
-.cell[data-peek]:is(:hover, :focus):dir(rtl) { box-shadow: -0.375rem 0 0.375rem -0.25rem var(--_peek); }
+.row[aria-selected="true"] > .cell[data-peek]:is(:hover, :focus-within) { background-image: linear-gradient(var(--_sel) 0 0); }
+.cell[data-peek]:is(:hover, :focus-within):dir(rtl) { box-shadow: -0.375rem 0 0.375rem -0.25rem var(--_peek); }
 /* The last column has nothing after it: it grows toward the start. */
-.cell[data-peek]:last-of-type:is(:hover, :focus) { justify-self: end; box-shadow: -0.375rem 0 0.375rem -0.25rem var(--_peek); }
-.cell[data-peek]:last-of-type:is(:hover, :focus):dir(rtl) { box-shadow: 0.375rem 0 0.375rem -0.25rem var(--_peek); }
+.cell[data-peek]:last-of-type:is(:hover, :focus-within) { justify-self: end; box-shadow: -0.375rem 0 0.375rem -0.25rem var(--_peek); }
+.cell[data-peek]:last-of-type:is(:hover, :focus-within):dir(rtl) { box-shadow: 0.375rem 0 0.375rem -0.25rem var(--_peek); }
 /* The resize grip at a header's end: a line, dashed while --sb-notch is 1. */
 .grip {
 	position: absolute;
@@ -313,6 +326,12 @@ const styles = /* css */ `
 .text[href]:hover { text-decoration-color: currentColor; }
 .suffix { margin-inline-start: 0.35em; color: var(--_muted); }
 .suffix:empty { display: none; }
+/* Several values: isolated items on one line, and between them a separator
+   that is read out and copied but not shown. */
+.item { position: relative; unicode-bidi: isolate; }
+.item + .item { margin-inline-start: 0.35em; }
+.item > [href] { display: inline-block; min-inline-size: 24px; line-height: normal; text-align: center; }
+.sep { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 [data-tone] {
 	--_tone: var(--sb-info, #65BFFF);
 	padding-inline: 0.4em;
@@ -344,8 +363,8 @@ const styles = /* css */ `
 
 rocket('sb-data-table', {
 	props: ({ bool, json, number, oneOf, string }) => ({
-		columns: json.default(() => []).docs({ description: 'The columns: [{key, label?, width?, align?, sortable?, resizable?, min?, fit?}]. With resizable: resizable: false keeps a column\'s width, min is its narrowest (px, default 40), fit its width for the whole result (px). width is a CSS grid track (a number is px; default minmax(6rem, 1fr)); ch and em resolve in each row\'s own font, so style header text through ::part(column), never ::part(header); align is start, center or end. A row\'s value for a key is a scalar or a cell object {value, text?, suffix?, href?, tone?}.' }),
-		rows: json.default(() => []).docs({ description: 'The rows at hand, objects keyed by column: all of them, or the window the server sent, starting at row offset. A value is a scalar, or a cell object {value, text, suffix, href, tone}: text replaces the formatted value, suffix follows it muted, href (http, https or mailto) makes it a link, tone (info, success, warning, danger, neutral) a badge. value is the sort key. Nothing is rendered as HTML.' }),
+		columns: json.default(() => []).docs({ description: 'The columns: [{key, label?, width?, align?, sortable?, resizable?, min?, fit?}]. With resizable: resizable: false keeps a column\'s width, min is its narrowest (px, default 40), fit its width for the whole result (px). width is a CSS grid track (a number is px; default minmax(6rem, 1fr)); ch and em resolve in each row\'s own font, so style header text through ::part(column), never ::part(header); align is start, center or end. A row\'s value for a key is a scalar, a cell object {value, text?, suffix?, href?, tone?}, or a list of them (an array, or {value?, items}).' }),
+		rows: json.default(() => []).docs({ description: 'The rows at hand, objects keyed by column: all of them, or the window the server sent, starting at row offset. A value is a scalar, or a cell object {value, text, suffix, href, tone}: text replaces the formatted value, suffix follows it muted, href (http, https or mailto) makes it a link, tone (info, success, warning, danger, neutral) a badge. value is the sort key. Several values in one cell are a list: an array of scalars and cell objects, or {value?, items: [...]}, whose value is its sort key (else the first item\'s; an empty list sorts last). Nothing is rendered as HTML.' }),
 		offset: number.min(0).docs({ description: 'Index of the first row in rows.' }),
 		total: number.min(0).docs({ description: 'How many rows there are (at least offset plus the rows given).' }),
 		rowKey: string.trim.default('id').docs({ description: 'The field that identifies a row, for the selection and sb-row-activate.' }),
@@ -367,6 +386,8 @@ rocket('sb-data-table', {
 		widths: json.default(() => ({})).docs({ description: 'View state: widths in px by column key, {"name": 180}, over the columns\' width. A new object from the server wins, the same one keeps the user\'s; the live map is the widths property.' }),
 		resizeHint: string.trim.default('Drag to resize, double-click to fit').docs({ description: 'The resize grip\'s tooltip.' }),
 		resetWidthsLabel: string.trim.default('Reset column widths').docs({ description: 'The column picker\'s reset item.' }),
+		listSeparator: string.default(', ').docs({ description: 'Read out and copied between the items of a cell that holds several values; not shown.' }),
+		linksHint: string.trim.default('{count} links, F2 or Enter to choose').docs({ description: 'The description of a cell with several links ({count}: how many).' }),
 	}),
 	manifest: {
 		slots: [{ name: 'toolbar', description: 'Your own controls (e.g. export buttons), in a toolbar above the table, before the Columns button.' }],
@@ -374,7 +395,7 @@ rocket('sb-data-table', {
 			{ name: 'sb-window', kind: 'custom-event', bubbles: true, composed: true, description: 'The view needs rows the table doesn\'t have (also on connect and on resize): detail { offset, count }, plus key and dir of the order to send them in. Answer with rows from that offset, offset and total.' },
 			{ name: 'sb-sort', kind: 'custom-event', bubbles: true, composed: true, description: 'A sortable header was clicked. detail: { key, dir }, plus the window to answer with (offset 0, count). Answer with those rows in that order, and the new sort; a table that holds every row has sorted them already.' },
 			{ name: 'sb-row-activate', kind: 'custom-event', bubbles: true, composed: true, description: 'Enter or a double click on a row (not on a link in it). detail: { key }.' },
-			{ name: 'sb-cell-activate', kind: 'custom-event', bubbles: true, composed: true, description: 'A click or middle click on a link in a cell, or Enter on its cell. detail: { key, column, value, href }. Cancelable: preventDefault() stops the navigation, for an in-page action instead.' },
+			{ name: 'sb-cell-activate', kind: 'custom-event', bubbles: true, composed: true, description: 'A click or middle click on a link in a cell, or Enter on its cell or link. detail: { key, column, value, index, href }: in a cell with several values, value is the item\'s and index its position (0 for a single value). Cancelable: preventDefault() stops the navigation, for an in-page action instead.' },
 			{ name: 'change', kind: 'event', bubbles: true, composed: true, description: 'The selection changed.' },
 			{ name: 'sb-change', kind: 'custom-event', bubbles: true, composed: true, description: 'The selection changed. detail: { name, value } (an array of row keys): ready for a command.' },
 			{ name: 'sb-export', kind: 'custom-event', bubbles: true, composed: true, description: 'requestExport(format) was called. detail: { name, format, sort: { key, dir }, columns, selected }: the order on screen, the keys of the shown columns in order, and the local selection. The page asks the server for the file; the table never builds one.' },
@@ -389,7 +410,7 @@ rocket('sb-data-table', {
 		adoptStyles(host, styles)
 		const $ = <E extends Element = HTMLElement>(s: string) => host.shadowRoot?.querySelector<E>(s) // in the rendered template
 		const root = () => host.shadowRoot!
-		// What the server sent, in plain variables (only $$.rows or $$.rich is rendered).
+		// What the server sent, in plain variables (only $$.rows, $$.rich or $$.list is rendered).
 		// asked: the order an sb-sort of ours asked for, until rows in it arrive;
 		// olds: the orders it replaced, until `until`; dropped: the rows of the
 		// last answer not taken, which stay dropped.
@@ -404,6 +425,57 @@ rocket('sb-data-table', {
 		let widths = sizes(props.widths), drag: { key: string; x: number; w: number; now: number; rtl: boolean; id: number; el: HTMLElement } | null = null
 		let entered: { key: string; w?: number } | null = null, painting = 0, measuring = 0
 		const orderOf = (o: Sort) => o.key + ' ' + o.dir
+		// lists: the shown rows' items by column, while some cell holds a list.
+		let lists: Rich[][][] | null = null, filling = 0
+		// Link mode: the focus on a link in a cell, by row key, column key and its index among the cell's links.
+		let linking: { k: string | undefined; c: string; m: number } | null = null
+		const linksOf = (cell: Element | null | undefined) => [...(cell?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? [])]
+		const hintOf = (l: Rich[], nf: Intl.NumberFormat) => {
+			const n = l.filter((v) => v.h).length
+			return n > 1 && props.linksHint.replace('{count}', nf.format(n))
+		}
+		// The list loop's cells are drawn here, as plain elements: a template per
+		// item would compile its bindings again for every one.
+		const drawn = new WeakMap<Element, string>()
+		const make = (tag: string, cls: string, text: string, part = cls) => {
+			const e = document.createElement(tag)
+			e.className = cls
+			part && e.setAttribute('part', part)
+			e.textContent = text
+			return e
+		}
+		const fill = () => {
+			filling = 0
+			if (!lists) return
+			const [nf] = intl(host), sep = props.listSeparator, hint = props.linksHint
+			let lost = false
+			for (const row of root().querySelectorAll<HTMLElement>('.row')) {
+				const l = lists[+row.dataset.r! - off]
+				if (l)
+					for (const cell of row.children) {
+						const items = l[+(cell as HTMLElement).dataset.c!] ?? []
+						const sig = sep + hint + JSON.stringify(items)
+						if (drawn.get(cell) === sig) continue
+						drawn.set(cell, sig)
+						lost ||= cell.contains(root().activeElement)
+						const d = hintOf(items, nf)
+						d ? cell.setAttribute('aria-description', d) : cell.removeAttribute('aria-description')
+						cell.replaceChildren(
+							...items.map((v, m) => {
+								const item = make('span', 'item', '')
+								const a = make('a', 'text', v.t) as HTMLAnchorElement
+								a.setAttribute('part', 'text' + (v.h ? ' link' : '') + (v.n ? ' badge' : ''))
+								if (v.h) (a.href = v.h), (a.tabIndex = -1)
+								if (v.n) a.dataset.tone = v.n
+								if (m) item.append(make('span', 'sep', sep, ''))
+								item.append(a, make('span', 'suffix', v.s))
+								return item
+							}),
+						)
+					}
+			}
+			if (lost) refocus()
+		}
 		const keyAt = (i: number) => {
 			const [r, j] = shown[i - off] ?? []
 			return r && String(raw(r[props.rowKey]) ?? j)
@@ -416,11 +488,16 @@ rocket('sb-data-table', {
 			if (whole() && sort.key) shown.sort(compare(sort, co))
 			// As JSON: data-for clones plain rows fast, and a signal's rows would
 			// be proxies, which structuredClone refuses (a slow fallback).
-			// Rows with a cell object take the second loop, whose cells cost more.
-			const fancy = shown.some(([r]) => cols.some((c) => isCell(r?.[c.key])))
-			const out = JSON.stringify(shown.map(([r], j) => ({ i: off + j, k: keyAt(off + j), c: cols.map((c) => (fancy ? rich : text)(r?.[c.key], nf)) })))
-			if (fancy) ($$.rows = '[]'), ($$.rich = out)
-			else ($$.rich = '[]'), ($$.rows = out)
+			// Rows with a cell object take the second loop, whose cells cost more, and
+			// rows with a list the third.
+			const fancy = shown.some(([r]) => cols.some((c) => isCell(r?.[c.key]) || Array.isArray(r?.[c.key])))
+			const listy = fancy && shown.some(([r]) => cols.some((c) => listOf(r?.[c.key])))
+			lists = listy ? shown.map(([r]) => cols.map((c) => richItems(r?.[c.key], nf))) : null
+			const out = JSON.stringify(shown.map(([r], j) => ({ i: off + j, k: keyAt(off + j), c: lists ? lists[j].map(() => 0) : cols.map((c) => (fancy ? rich : text)(r?.[c.key], nf)) })))
+			$$.rows = fancy ? '[]' : out
+			$$.rich = fancy && !listy ? out : '[]'
+			$$.list = listy ? out : '[]'
+			if (listy) filling ||= requestAnimationFrame(fill)
 			// Every key every time: a row's signal merges, so a missing key would keep its old value.
 			$$.cols = JSON.stringify(cols.map((c) => ({ label: c.label, align: c.align, sortable: c.sortable, rz: c.rz, sort: sort.key === c.key ? (sort.dir === 'desc' ? 'descending' : 'ascending') : '' })))
 		}
@@ -431,6 +508,7 @@ rocket('sb-data-table', {
 		}
 		$$.rows = '[]'
 		$$.rich = '[]'
+		$$.list = '[]'
 		$$.fr = -1 // the focus cell (roving tabindex): row (-1 the header), column
 		$$.fc = 0
 		$$.hasFocus = false
@@ -509,8 +587,9 @@ rocket('sb-data-table', {
 				const font = fontOf(s), em = parseFloat(s.fontSize), pad = cell ? pads(s) : 24
 				const [nf] = intl(host)
 				for (const r of data) {
-					const v = rich(r?.[c.key], nf)
-					w = Math.max(w, textWidth(v.t, font) + (v.s ? textWidth(v.s, font) + 0.35 * em : 0) + (v.n ? 0.8 * em + 2 : 0) + pad)
+					// Items with their gaps; a link is at least 24px wide.
+					const l = richItems(r?.[c.key], nf)
+					w = Math.max(w, l.reduce((x, v) => x + Math.max(v.h ? 24 : 0, textWidth(v.t, font) + (v.n ? 0.8 * em + 2 : 0)) + (v.s ? textWidth(v.s, font) + 0.35 * em : 0), pad + (l.length - 1) * 0.35 * em))
 				}
 			}
 			return clamp(c, Math.max(Math.ceil(w) + 1, c.fit ?? 0))
@@ -543,8 +622,12 @@ rocket('sb-data-table', {
 			requestAnimationFrame(() => {
 				const active = document.activeElement, inner = root().activeElement
 				if (!$$.hasFocus || (active && active !== document.body && active !== host) || (inner && !$('.grid')!.contains(inner)) || inner?.classList.contains('grip')) return
-				const cell = $('.grid [tabindex="0"]')
-				const el = cell ?? $('.head')
+				let cell = $('.grid [tabindex="0"]'), a: HTMLElement | undefined
+				// Link mode: back to the same link of the same row, wherever it went.
+				const n = linking ? shown.findIndex((_, j) => keyAt(off + j) === linking!.k) : -1, j = linking ? cols.findIndex((c) => c.key === linking!.c) : -1
+				const to = n >= 0 && j >= 0 ? $(`.grid .row[data-r="${off + n}"] [data-c="${j}"]`) : null
+				if (to) (cell = to), ($$.fr = off + n), ($$.fc = j), (a = to.querySelectorAll<HTMLElement>('a[href]')[linking!.m])
+				const el = a ?? cell ?? $('.head')
 				if (el && root().activeElement !== el) el.focus({ preventScroll: true })
 				if (scroll && cell && $$.fr >= 0) cell.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 			})
@@ -692,8 +775,9 @@ rocket('sb-data-table', {
 		const rowOf = (evt: Event) => (evt.target as Element).closest<HTMLElement>('.row')?.dataset.r
 		const follow = (evt: Event, a: HTMLAnchorElement) => {
 			const i = +a.closest<HTMLElement>('.row')!.dataset.r!, c = cols[+a.closest<HTMLElement>('[data-c]')!.dataset.c!]
-			const v = shown[i - off]?.[0]?.[c?.key]
-			if (c && !emitCancellable('sb-cell-activate', { key: keyAt(i), column: c.key, value: raw(v) ?? null, href: a.href })) evt.preventDefault()
+			const v = shown[i - off]?.[0]?.[c?.key], l = listOf(v), item = a.closest('.item')
+			const index = item ? [...item.parentElement!.children].indexOf(item) : 0
+			if (c && !emitCancellable('sb-cell-activate', { key: keyAt(i), column: c.key, value: raw(l ? l[index] : v) ?? null, index, href: a.href })) evt.preventDefault()
 		}
 		action('click', ({ evt }) => {
 			const e = evt as MouseEvent
@@ -709,6 +793,8 @@ rocket('sb-data-table', {
 			$$.hasFocus = true
 			const c = (evt!.target as Element).closest?.<HTMLElement>('[data-c]')
 			if (c) ($$.fr = +c.closest<HTMLElement>('[data-r]')!.dataset.r!), ($$.fc = +c.dataset.c!)
+			const at = c ? linksOf(c).indexOf(evt!.target as HTMLAnchorElement) : -1
+			linking = at >= 0 ? { k: keyAt($$.fr), c: cols[$$.fc]?.key, m: at } : null
 			const was = focused
 			if ((focused = cellOf(evt!)) !== was) peekCell(focused, was)
 			if ((evt!.target as Element).classList?.contains('grip') && cols[$$.fc]) entered = { key: cols[$$.fc].key, w: widths[cols[$$.fc].key] }
@@ -733,7 +819,7 @@ rocket('sb-data-table', {
 			// (refocus picks it up): decide a frame later, when it is gone.
 			const t = evt!.target as Element
 			if (t === focused) peekCell((focused = null), t as HTMLElement)
-			requestAnimationFrame(() => t.isConnected && !$('.grid')?.contains(host.shadowRoot?.activeElement ?? null) && ($$.hasFocus = false))
+			requestAnimationFrame(() => t.isConnected && !$('.grid')?.contains(host.shadowRoot?.activeElement ?? null) && (($$.hasFocus = false), (linking = null)))
 		})
 
 		// Resizing by pointer: the grip holds the pointer, the tracks follow once
@@ -869,6 +955,22 @@ rocket('sb-data-table', {
 				return ths()[$$.fc]?.querySelector<HTMLElement>('.grip')?.focus()
 			}
 			if (evt.altKey || evt.metaKey || last < 0) return
+			// Links in a cell: F2 (or Enter, with several) enters link mode, where Tab
+			// moves between them, and Escape or F2 returns to the cell.
+			const cell = target.closest<HTMLElement>('.row [data-c]'), links = linksOf(cell), at = links.indexOf(target as HTMLAnchorElement)
+			if (at >= 0 && evt.key === 'Tab') {
+				const to = links[at + (evt.shiftKey ? -1 : 1)]
+				// Past the last link the browser's Tab goes on from the cell, out of the table.
+				if (to || evt.shiftKey) evt.preventDefault()
+				return (to ?? cell!).focus()
+			}
+			if (evt.key === 'F2' || (evt.key === 'Escape' && at >= 0 && !evt.defaultPrevented)) {
+				if (at >= 0) cell!.focus()
+				else if (target === cell && links.length) links[0].focus()
+				else return
+				evt.stopPropagation()
+				return evt.preventDefault()
+			}
 			let r = $$.fr, c = $$.fc
 			switch (evt.key) {
 				case 'ArrowDown': r++; break
@@ -892,14 +994,15 @@ rocket('sb-data-table', {
 					// A header's sort button clicks itself, and so does a cell's link
 					// (its click emits sb-cell-activate).
 					if (r < 0) return target.localName === 'button' || evt.preventDefault()
-					const a = evt.key === 'Enter' && target.closest('[data-c]')?.querySelector<HTMLAnchorElement>('a[href]')
-					a ? a.click() : evt.key === 'Enter' ? activate(r) : pick(r, true)
+					const a = evt.key === 'Enter' && links.length && (links[at] ?? (links.length === 1 ? links[0] : null))
+					a ? a.click() : evt.key === 'Enter' && links.length ? links[0].focus() : evt.key === 'Enter' ? activate(r) : pick(r, true)
 					return evt.preventDefault()
 				}
 				default:
 					return
 			}
 			evt.preventDefault()
+			linking = null
 			$$.fr = r = Math.max(-1, Math.min(r, $$.n - 1))
 			$$.fc = Math.max(0, Math.min(c, last))
 			if (r >= 0) $<VirtualScroll>('.grid')!.scrollToIndex?.(r, { block: 'nearest' })
@@ -913,7 +1016,8 @@ rocket('sb-data-table', {
 		$$.slotted = visible(tools)
 	},
 	render: ({ html }) => {
-		// $$rows (plain cells) or $$rich (cell objects): the same rows either way.
+		// $$rows (plain cells), $$rich (cell objects) or $$list (lists; fill() draws
+		// its cells): the same rows either way.
 		// r?. and || '[]': data-for can re-evaluate once with its signals gone.
 		const loop = (list: string, content: DocumentFragment | null) => html`
 			<!-- No ids on these repeated elements: the morph would park and move them.
@@ -977,6 +1081,7 @@ rocket('sb-data-table', {
 			</div>
 			${loop('rows', null)}
 			${loop('rich', html`<a class="text" data-attr="{href: v?.h || false, tabindex: v?.h ? '-1' : false, 'data-tone': v?.n || false}" data-attr:part="'text' + (v?.h ? ' link' : '') + (v?.n ? ' badge' : '')" data-text="v?.t"></a><span class="suffix" part="suffix" data-text="v?.s || ''"></span>`)}
+			${loop('list', html``)}
 		</div>
 	`
 	},

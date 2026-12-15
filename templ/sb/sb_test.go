@@ -199,6 +199,7 @@ func TestURLs(t *testing.T) {
 		out += render(t, Card(CardProps{Href: u}))
 		out += render(t, Dropdown(DropdownProps{Items: []DropdownItem{{Label: "Go", Href: u}}}))
 		out += render(t, DataTable(DataTableProps{Rows: []map[string]any{{"a": Cell{Value: 1, Href: u}}}}))
+		out += render(t, DataTable(DataTableProps{Rows: []map[string]any{{"a": Cells{{Value: 1, Href: u}}, "b": Cell{Items: []Cell{{Value: 2, Href: u}}}}}}))
 		if strings.Contains(out, "TemplFailedSanitization") {
 			t.Errorf("%q was sanitized: %s", u, out)
 		}
@@ -209,6 +210,8 @@ func TestURLs(t *testing.T) {
 			Card(CardProps{Href: u}),
 			Dropdown(DropdownProps{Items: []DropdownItem{{Label: "Go", Href: u}}}),
 			DataTable(DataTableProps{Rows: []map[string]any{{"a": Cell{Value: 1, Href: u}}}}),
+			DataTable(DataTableProps{Rows: []map[string]any{{"a": Cells{{Value: 1}, {Value: 2, Href: u}}}}}),
+			DataTable(DataTableProps{Rows: []map[string]any{{"a": Cell{Value: 3, Items: []Cell{{Value: 1}, {Value: 2, Href: u}}}}}}),
 		} {
 			if out := render(t, c); !strings.Contains(out, "about:invalid#TemplFailedSanitizationURL") {
 				t.Errorf("%q was not sanitized: %s", u, out)
@@ -455,5 +458,24 @@ func TestEnumNames(t *testing.T) {
 	}
 	if checked < 50 {
 		t.Errorf("only %d constants checked", checked)
+	}
+}
+
+// TestCellItems: several values in one cell marshal as the component reads
+// them, with every item's href sanitized.
+func TestCellItems(t *testing.T) {
+	for _, tc := range []struct {
+		cell any
+		want string
+	}{
+		{Cells{{Value: "KW 51"}, {Value: "KW 53", Tone: CellToneInfo}}, `[{"value":"KW 51"},{"value":"KW 53","tone":"info"}]`},
+		{Cell{Value: 2, Items: []Cell{{Value: "Open", Href: "/i/1"}}}, `{"value":2,"items":[{"value":"Open","href":"/i/1"}]}`},
+		{Cell{Items: []Cell{{Value: "x", Href: "javascript:alert(1)"}}}, `{"value":null,"items":[{"value":"x","href":"about:invalid#TemplFailedSanitizationURL"}]}`},
+		{Cells{{Value: "y", Href: "JavaScript:x"}}, `[{"value":"y","href":"about:invalid#TemplFailedSanitizationURL"}]`},
+		{Cell{Value: 1}, `{"value":1}`},
+	} {
+		if got := string(must(json.Marshal(tc.cell))); got != tc.want {
+			t.Errorf("%#v: got %s, want %s", tc.cell, got, tc.want)
+		}
 	}
 }

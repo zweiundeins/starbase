@@ -20,10 +20,10 @@ playground:
   style: "block-size: 18rem"
   props: {rowHeight: {min: 24, max: 64}}
   values: {selection: single, label: Star catalog}
-  exclude: [offset, total, rowKey, buffer, confirm, name, hiddenColumns, widths, resizeHint, resetWidthsLabel]
+  exclude: [offset, total, rowKey, buffer, confirm, name, hiddenColumns, widths, resizeHint, resetWidthsLabel, listSeparator, linksHint]
 ---
 
-A table for rows the server keeps: a sticky header, sorting (on the server, or in the table when it has every row), row selection, and a virtual scroll the server drives. Cells can be links, carry a muted suffix or show as badges; a column picker lets the user hide columns, `resizable` lets them resize columns, and exports come from the server, which has every row. The table asks for the rows in view (plus a buffer), the server sends that window, and a table of a million rows ships a few hundred of them.
+A table for rows the server keeps: a sticky header, sorting (on the server, or in the table when it has every row), row selection, and a virtual scroll the server drives. Cells can be links, carry a muted suffix, show as badges or hold several values; a column picker lets the user hide columns, `resizable` lets them resize columns, and exports come from the server, which has every row. The table asks for the rows in view (plus a buffer), the server sends that window, and a table of a million rows ships a few hundred of them.
 
 The rows scroll in an [sb-virtual-scroll](/components/virtual-scroll), after the virtual scroll in Anders Murphy's [hyperlith](https://github.com/andersmurphy/hyperlith). Every row has the same height (`row-height`), so the scroll position alone tells which rows are in view. When the view comes halfway into the buffer, the table emits `sb-window` with the rows it wants; until they arrive, the rows it lacks show as placeholders.
 
@@ -83,6 +83,18 @@ A value can be a cell object instead of a plain value: `{"value": 2634.1, "suffi
   columns='[{"key":"name","label":"Moon","sortable":true},{"key":"radius","label":"Radius","align":"end","sortable":true},{"key":"group","label":"Group","width":"7rem","sortable":true}]'
   rows='[{"id":"io","name":{"value":"Io","href":"https://en.wikipedia.org/wiki/Io_(moon)"},"radius":{"value":1821.6,"suffix":"km"},"group":{"value":"Galilean","tone":"info"}},{"id":"europa","name":{"value":"Europa","href":"https://en.wikipedia.org/wiki/Europa_(moon)"},"radius":{"value":1560.8,"suffix":"km"},"group":{"value":"Galilean","tone":"info"}},{"id":"ganymede","name":{"value":"Ganymede","href":"https://en.wikipedia.org/wiki/Ganymede_(moon)"},"radius":{"value":2634.1,"suffix":"km"},"group":{"value":"Galilean","tone":"info"}},{"id":"callisto","name":{"value":"Callisto","href":"https://en.wikipedia.org/wiki/Callisto_(moon)"},"radius":{"value":2410.3,"suffix":"km"},"group":{"value":"Galilean","tone":"info"}},{"id":"amalthea","name":{"value":"Amalthea","href":"https://en.wikipedia.org/wiki/Amalthea_(moon)"},"radius":{"value":83.5,"suffix":"km"},"group":{"value":"Inner","tone":"neutral"}},{"id":"test","name":"<b>not bold</b>","radius":{"value":0.5,"suffix":"km"},"group":{"value":"Made up","tone":"warning"}}]'></sb-data-table>
 ```
+
+### Several values in one cell
+
+A value can also be a list: an array of plain values and cell objects, each shown as a cell of its own on one line. Here are a multi-select of weeks, the people responsible, and the Jira issues of each function, as a Confluence database has them. A list sorts by its first item (the weeks), or by its own `value` when it is an object with `items` (the issues, by their open work: 1 is to do, 3 is done). An empty list sorts last, like a missing value:
+
+```html preview
+<sb-data-table label="Functions" style="inline-size: min(100%, 46rem)"
+  columns='[{"key":"name","label":"Function","sortable":true},{"key":"weeks","label":"Weeks","sortable":true},{"key":"owners","label":"Owners"},{"key":"issues","label":"Issues","width":"minmax(12rem, 1.5fr)","sortable":true}]'
+  rows='[{"id":"billing","name":"Billing export","weeks":[{"value":"KW 51","tone":"info"},{"value":"KW 53","tone":"info"}],"owners":[{"value":"anna","text":"Anna Keller","href":"mailto:anna@example.com"},{"value":"ben","text":"Ben Okafor","href":"mailto:ben@example.com"}],"issues":{"value":2,"items":[{"value":"OPS-112","href":"https://example.com/browse/OPS-112","suffix":"Done"},{"value":"OPS-131","href":"https://example.com/browse/OPS-131","suffix":"In progress"}]}},{"id":"audit","name":"Login audit","weeks":[{"value":"KW 2","tone":"info"}],"owners":[{"value":"cleo","text":"Cleo Brandt","href":"mailto:cleo@example.com"}],"issues":{"value":1,"items":[{"value":"SEC-7","href":"https://example.com/browse/SEC-7","suffix":"To do"}]}},{"id":"archive","name":"Archive","weeks":[],"owners":"nobody yet","issues":{"value":3,"items":[{"value":"OPS-90","href":"https://example.com/browse/OPS-90","suffix":"Done"},{"value":"OPS-91","href":"https://example.com/browse/OPS-91","suffix":"Done"}]}}]'></sb-data-table>
+```
+
+Between the items a screen reader reads, and a copy holds, `list-separator` (", " by default), so the weeks read "KW 51, KW 53"; it doesn't show. A cell with several links tells a screen reader how to reach them (`links-hint`): F2 or Enter puts the focus on its first link, Tab and Shift+Tab move between them, and Escape goes back to the cell (see [Accessibility](#accessibility)). A click on the second owner emits `sb-cell-activate` with that owner's `value` and `index: 1`.
 
 ### Columns the user picks
 
@@ -489,7 +501,7 @@ func (r *Reader) EachDemoStar(ctx context.Context, sort string, desc bool, ids [
 }
 ```
 
-A real server should also neutralise text cells that start with `=`, `+`, `-` or `@` (for example with a leading `'`), or a spreadsheet that opens the CSV may run them as formulas. The star catalog has no text like that.
+A cell with several values is one field of the file: the server joins the items' texts with ", " (the star catalog has no lists). A real server should also neutralise text cells that start with `=`, `+`, `-` or `@` (for example with a leading `'`), or a spreadsheet that opens the CSV may run them as formulas. The star catalog has no text like that.
 
 ## With commands
 
@@ -511,7 +523,8 @@ A new `selected` from the server always wins, and `selected="[]"` clears it. Mar
   - `href` makes the text a link, but only when it resolves (against the page's URL) to `http:`, `https:` or `mailto:`. Anything else, such as `javascript:` or `data:`, shows plain text.
   - `tone` shows the text as a badge: `info`, `success`, `warning`, `danger` or `neutral`. Any other tone is ignored.
   - Nothing in a cell is ever read as HTML: `<b>` stays the text `<b>`. Other fields are ignored, and a row's key may be a cell object too (its `value` is the key).
-- A click or middle click on a link, or Enter on its cell, emits `sb-cell-activate` with `{key, column, value, href}`. It is cancelable: a listener that calls `preventDefault()` stops the navigation (a middle click then opens no tab) and can run an action instead, such as `data-on:sb-cell-activate="evt.detail.column === 'ip' && (evt.preventDefault(), @post('/ip-info?ip=' + encodeURIComponent(evt.detail.value)))"`. A click on a link doesn't select the row.
+- A value can be a list of several values: an array of scalars and cell objects (`["KW 51", "KW 53"]`), or a cell object with `items` (`{"value": 2, "items": [...]}`), whose `value` is only its sort key. Each item shows as a cell would, on one line with a small gap; an array inside the list is taken apart once, and anything deeper shows as text. The whole cell is clipped and peeks like long text. Without a `value`, a list sorts by its first item, and an empty list sorts last. As the `row-key` field, an array stays the text of its items joined with commas (`"a,b"`), as before: a key should be a single value. templ: `sb.Cells{…}` or `sb.Cell{Value: 2, Items: …}`.
+- A click or middle click on a link, or Enter on its cell, emits `sb-cell-activate` with `{key, column, value, index, href}`: in a list, `value` is the item's and `index` its position in the cell (0 for a single value). It is cancelable: a listener that calls `preventDefault()` stops the navigation (a middle click then opens no tab) and can run an action instead, such as `data-on:sb-cell-activate="evt.detail.column === 'ip' && (evt.preventDefault(), @post('/ip-info?ip=' + encodeURIComponent(evt.detail.value)))"`. A click on a link doesn't select the row.
 - `offset` is the index of the first row in `rows`, and `total` the number of rows there are. Without `total`, the table has what it was given.
 - Sorting: a table that holds every row (`offset` 0, and no `total` or one no larger than the rows given) sorts them itself when a sortable header is clicked. Numbers sort by value, text in the reader's order (with numbers inside it by value, so "Io 2" comes before "Io 10"), and missing values last. A cell object sorts by its `value`, else its `text`. It still emits `sb-sort`, a new `sort` from the server wins, and rows the server sends in are sorted the same way, so their order doesn't jump. A table that holds only a window asks, and the server sends the rows in the new order.
 - `row-height` is fixed (default `36` px), and `buffer` (default `4000` px of rows) is how much the table keeps ready above and below the view.
@@ -530,13 +543,14 @@ Every text it shows or reads out is a prop with an English default, so a page in
 
 - `label`: "Table", the table's name.
 - `columns-label`: "Columns", `reset-widths-label`: "Reset column widths", `resize-hint`: "Drag to resize, double-click to fit".
+- `list-separator`: ", ", read out and copied between the items of a cell with several values (not shown). `links-hint`: "{count} links, F2 or Enter to choose", the description of a cell with several links.
 - Numbers in cells are formatted, and the rows sorted, with `Intl` in the element's language: the nearest `lang` attribute (inside another component, the page's), else the browser's.
 
 ## Styling
 
 Style it from your page's CSS, without changing the component or importing anything into it. Custom properties, inherited properties and `::part()` all reach into its shadow root.
 
-- **Size:** it fills the width it is given and is at most `24rem` tall; set `block-size` or `max-block-size` on the element to change that. Rows are `row-height` tall. Set `font-size` on the element (default `0.875rem`) to scale the text.
+- **Size:** it fills the width it is given and is at most `24rem` tall; set `block-size` or `max-block-size` on the element to change that. Without a `block-size` it takes its rows' height, up to that `max-block-size`. Rows are `row-height` tall. Set `font-size` on the element (default `0.875rem`) to scale the text.
 - **Fonts:** the header and the cells use your page's font.
 - **Colours:** the table is `--sb-surface-card` with a `--sb-border` frame, rows are separated by `--sb-border-subtle` lines, and placeholders are sb-virtual-scroll's `--sb-surface-hover` bars. The header is `--sb-surface-raised` with `--sb-text-2` labels; cells are `--sb-text-1`. A row turns `--sb-surface-hover` on hover; a selected row is `--sb-brand-subtle` with a `--sb-brand` edge. The focus ring and the sort arrow are `--sb-brand-light`. Corners are `--sb-radius`, or pixel notches while `--sb-notch` is 1, which also makes the sort arrow a stepped pixel one (a plain triangle at 0).
 - **Shadow:** `--sb-shadow-overlay` sets the column picker's drop shadow: one shadow without spread, such as `0 8px 16px rgb(0 0 0 / 0.3)`, or `none`.
@@ -544,7 +558,7 @@ Style it from your page's CSS, without changing the component or importing anyth
 - **Resize grips:** a `--sb-border` line, dashed while `--sb-notch` is 1, and a wider `--sb-brand-light` one while pointed at, dragged or focused (`CanvasText` and `Highlight` in forced colours).
 - **Peeks:** on `--sb-surface-hover`, with an edge shadow from `--sb-text-1` (an outline in forced colours).
 - **Rich cells:** links are `--sb-brand-light` and underlined, suffixes `--sb-text-muted`. Badges take their tone from `--sb-info`, `--sb-ok`, `--sb-warn` and `--sb-danger` (`neutral` from `--sb-text-muted`), with a tinted background and border.
-- **Parts:** `grid` (the sb-virtual-scroll that scrolls), `header` (the header row; its font sizes the `ch` and `em` of column widths, so set fonts on `column`), `column` (a header cell), `row` and `cell`. Selected rows are also `selected`, so `::part(row selected)` styles only those. In rows with cell objects, a cell holds a `text` (also `link` for a link, `badge` for a badge, so `::part(text badge)` styles only badges) and a `suffix`. Above the table: `toolbar`, `columns-button`, `columns-menu` (the popover), `column-option` (a label with its checkbox) and `reset-widths` (the menu's reset item). In a header, `column-grip` is the resize grip. Your page's `::part()` rules win over the component's own, without `!important`.
+- **Parts:** `grid` (the sb-virtual-scroll that scrolls), `header` (the header row; its font sizes the `ch` and `em` of column widths, so set fonts on `column`), `column` (a header cell), `row` and `cell`. Selected rows are also `selected`, so `::part(row selected)` styles only those. In rows with cell objects, a cell holds a `text` (also `link` for a link, `badge` for a badge, so `::part(text badge)` styles only badges) and a `suffix`; in a table with lists, each of a cell's values is an `item` holding those. Above the table: `toolbar`, `columns-button`, `columns-menu` (the popover), `column-option` (a label with its checkbox) and `reset-widths` (the menu's reset item). In a header, `column-grip` is the resize grip. Your page's `::part()` rules win over the component's own, without `!important`.
 
 ```html preview
 <style>
@@ -564,7 +578,7 @@ It follows the WAI-ARIA grid pattern:
 - **Structure:** a `grid` with `aria-rowcount` for every row there is (plus the header), and `aria-rowindex` on each rendered row, so a screen reader knows where it is in the whole table, not in the few rows the page holds. Sorted headers have `aria-sort`; with a `selection`, rows have `aria-selected`. The grid is `aria-busy` while `loading` is set.
 - **Focus:** one cell at a time is in the tab order: the first header, then the cell focused last, or the header again once that cell's row is gone. Sortable headers are buttons.
 - **Keys:** the arrows move between cells, Home and End to the first and last cell of the row, Ctrl+Home to the first header, Ctrl+End to the last cell of the last row, Page Up and Page Down by a view. Moving past the rendered rows scrolls there, and the focus lands when the rows arrive. Space selects or unselects the row, Enter emits `sb-row-activate` (so does a double click, which selects only once). On a sortable header, Enter or Space sorts.
-- **Links in cells:** a link is not a tab stop of its own; the cell is, and Enter on it follows the link (after `sb-cell-activate`). Space still selects the row.
+- **Links in cells:** a link is not a tab stop of its own; the cell is, and Enter on it follows the link (after `sb-cell-activate`). Space still selects the row. A cell with several links has an `aria-description` (`links-hint`). F2 on a cell with links, or Enter on one with several, moves the focus to its first link. There Tab and Shift+Tab move between the cell's links without wrapping: Tab after the last leaves the table, Shift+Tab before the first returns to the cell, and so do Escape and F2. Enter follows the focused link, the arrows go back to moving between cells, and new rows from the server keep the focus on the same link. Escape on a cell is left alone, so it still closes a modal or drawer around the table. Linked items in a list are at least 24 px wide.
 - **Resizing:** the grips are no tab stops. Alt+ArrowRight or Alt+ArrowLeft on a header moves to its separator (named by the column, with `aria-valuenow`, `-valuemin`, `-valuemax` and `-valuetext` in px), where the arrows change the width by 8 px (32 with Shift; mirrored right to left), Home goes to the minimum and End fits. Enter, Tab and Escape go back to the header; Escape also restores the width. Headers are named by their titles, so a separator's value never joins a header's name.
 - **Column menu:** the Columns button has `aria-haspopup="dialog"` and `aria-expanded`, and opens a dialog named by `columns-label` with a native checkbox per column. The focus goes to the first checkbox; Tab and Shift+Tab cycle through them, Space toggles one (the focus stays on it), and Escape closes only the menu, also inside a drawer, and returns the focus to the button.
 - **Badges:** a tone is colour only, so the badge's text has to carry the meaning ("Failed", not a red dot). In forced colours, links use the system's link colour and badges keep a border.

@@ -8,7 +8,7 @@
       "default": [],
       "required": false,
       "docs": {
-        "description": "The columns: [{key, label?, width?, align?, sortable?, resizable?, min?, fit?}]. With resizable: resizable: false keeps a column's width, min is its narrowest (px, default 40), fit its width for the whole result (px). width is a CSS grid track (a number is px; default minmax(6rem, 1fr)); ch and em resolve in each row's own font, so style header text through ::part(column), never ::part(header); align is start, center or end. A row's value for a key is a scalar or a cell object {value, text?, suffix?, href?, tone?}."
+        "description": "The columns: [{key, label?, width?, align?, sortable?, resizable?, min?, fit?}]. With resizable: resizable: false keeps a column's width, min is its narrowest (px, default 40), fit its width for the whole result (px). width is a CSS grid track (a number is px; default minmax(6rem, 1fr)); ch and em resolve in each row's own font, so style header text through ::part(column), never ::part(header); align is start, center or end. A row's value for a key is a scalar, a cell object {value, text?, suffix?, href?, tone?}, or a list of them (an array, or {value?, items})."
       }
     },
     {
@@ -18,7 +18,7 @@
       "default": [],
       "required": false,
       "docs": {
-        "description": "The rows at hand, objects keyed by column: all of them, or the window the server sent, starting at row offset. A value is a scalar, or a cell object {value, text, suffix, href, tone}: text replaces the formatted value, suffix follows it muted, href (http, https or mailto) makes it a link, tone (info, success, warning, danger, neutral) a badge. value is the sort key. Nothing is rendered as HTML."
+        "description": "The rows at hand, objects keyed by column: all of them, or the window the server sent, starting at row offset. A value is a scalar, or a cell object {value, text, suffix, href, tone}: text replaces the formatted value, suffix follows it muted, href (http, https or mailto) makes it a link, tone (info, success, warning, danger, neutral) a badge. value is the sort key. Several values in one cell are a list: an array of scalars and cell objects, or {value?, items: [...]}, whose value is its sort key (else the first item's; an empty list sorts last). Nothing is rendered as HTML."
       }
     },
     {
@@ -235,6 +235,26 @@
       "docs": {
         "description": "The column picker's reset item."
       }
+    },
+    {
+      "name": "listSeparator",
+      "attribute": "list-separator",
+      "type": "string",
+      "default": ", ",
+      "required": false,
+      "docs": {
+        "description": "Read out and copied between the items of a cell that holds several values; not shown."
+      }
+    },
+    {
+      "name": "linksHint",
+      "attribute": "links-hint",
+      "type": "string",
+      "default": "{count} links, F2 or Enter to choose",
+      "required": false,
+      "docs": {
+        "description": "The description of a cell with several links ({count}: how many)."
+      }
     }
   ],
   "slots": [
@@ -270,7 +290,7 @@
       "name": "sb-cell-activate",
       "bubbles": true,
       "composed": true,
-      "description": "A click or middle click on a link in a cell, or Enter on its cell. detail: { key, column, value, href }. Cancelable: preventDefault() stops the navigation, for an in-page action instead."
+      "description": "A click or middle click on a link in a cell, or Enter on its cell or link. detail: { key, column, value, index, href }: in a cell with several values, value is the item's and index its position (0 for a single value). Cancelable: preventDefault() stops the navigation, for an in-page action instead."
     },
     {
       "kind": "event",

@@ -23,7 +23,7 @@ var jsonTypes = map[string]reflect.Type{
 	"sb-code-playground.initial":     reflect.TypeFor[map[string]string](),
 	"sb-code-playground.diagnostics": reflect.TypeFor[map[string][]sb.Diagnostic](),
 	"sb-data-table.columns":          reflect.TypeFor[[]sb.Column](),
-	"sb-data-table.rows":             reflect.TypeFor[[]map[string]any](), // keyed by the columns' keys; a value is a scalar or a Cell
+	"sb-data-table.rows":             reflect.TypeFor[[]map[string]any](), // keyed by the columns' keys; a value is a scalar, a Cell or Cells
 	"sb-data-table.sort":             reflect.TypeFor[*sb.TableSort](),
 	"sb-data-table.selected":         reflect.TypeFor[[]string](),
 	"sb-data-table.hidden-columns":   reflect.TypeFor[[]string](),
