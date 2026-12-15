@@ -1123,6 +1123,8 @@ type CountUpProps struct {
 // for a named one):
 //   - toolbar: Your own controls (e.g. export buttons), in a toolbar above the
 //     table, before the Columns button.
+//   - icons: An <svg> of <symbol>s with ids, never shown: cells name one in
+//     symbol. Copied into the table, again when it changes.
 //
 // Events, to listen to with Attrs ("data-on:sb-column-widths"):
 //   - sb-window: The view needs rows the table doesn't have (also on connect
@@ -1201,16 +1203,20 @@ type DataTableProps struct {
 	// ch and em resolve in each row's own font, so style header text through
 	// ::part(column), never ::part(header); align is start, center or end. A
 	// row's value for a key is a scalar or a cell object {value, text?,
-	// suffix?, href?, tone?}. Attribute columns, as JSON; nil leaves it out.
+	// suffix?, href?, tone?, hue?, symbol?, symbolLabel?}. Attribute columns,
+	// as JSON; nil leaves it out.
 	Columns []Column
 
 	// The rows at hand, objects keyed by column: all of them, or the window
 	// the server sent, starting at row offset. A value is a scalar, or a cell
-	// object {value, text, suffix, href, tone}: text replaces the formatted
-	// value, suffix follows it muted, href (http, https or mailto) makes it a
-	// link, tone (info, success, warning, danger, neutral) a badge. value is
-	// the sort key. Nothing is rendered as HTML. Attribute rows, as JSON; nil
-	// leaves it out.
+	// object {value, text, suffix, href, tone, hue, symbol, symbolLabel}: text
+	// replaces the formatted value, suffix follows it muted, href (http, https
+	// or mailto) makes it a link, tone (info, success, warning, danger,
+	// neutral) a badge, hue (a number of degrees, taken mod 360) a badge in
+	// that hue when there is no tone, symbol the id of a <symbol> in the icons
+	// slot drawn before the text, symbolLabel the icon's name for screen
+	// readers. value is the sort key. Nothing is rendered as HTML. Attribute
+	// rows, as JSON; nil leaves it out.
 	Rows []map[string]any
 
 	// Index of the first row in rows. Attribute offset; 0 (the default) leaves

@@ -149,13 +149,34 @@ type Cell struct {
 	// templ's href.
 	Href string   `json:"href,omitempty"`
 	Tone CellTone `json:"tone,omitempty"`
+	// Hue (degrees, taken mod 360) makes the cell a badge in that hue, with
+	// the --sb-hue-* lightness and chroma. Tone wins.
+	Hue *int `json:"hue,omitempty"`
+	// Symbol is the id of a <symbol> in the table's <svg slot="icons">,
+	// drawn before the text. An id other than letters, digits, _ and - is
+	// dropped.
+	Symbol string `json:"symbol,omitempty"`
+	// SymbolLabel names a meaningful icon for screen readers.
+	SymbolLabel string `json:"symbolLabel,omitempty"`
 }
 
-// MarshalJSON writes the cell with its Href sanitized.
+// MarshalJSON writes the cell with its Href sanitized and its Symbol checked.
 func (c Cell) MarshalJSON() ([]byte, error) {
 	type plain Cell
 	c.Href = sanitizeURL(c.Href)
+	if !symbolID(c.Symbol) {
+		c.Symbol = ""
+	}
 	return json.Marshal(plain(c))
+}
+
+func symbolID(s string) bool {
+	for _, r := range s {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '_' || r == '-') {
+			return false
+		}
+	}
+	return s != ""
 }
 
 // SortDir is the direction of a TableSort.
