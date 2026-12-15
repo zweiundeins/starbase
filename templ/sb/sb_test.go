@@ -228,6 +228,28 @@ func TestURLs(t *testing.T) {
 	}
 }
 
+// TestCellHueAndSymbol: a hue of 0 is sent, a missing one isn't, and a
+// symbol that isn't a bare id is dropped.
+func TestCellHueAndSymbol(t *testing.T) {
+	for _, c := range []struct {
+		cell Cell
+		want string
+	}{
+		{Cell{Value: "a", Hue: Int(0), Symbol: "i-user_2", SymbolLabel: "Person"}, `{"value":"a","hue":0,"symbol":"i-user_2","symbolLabel":"Person"}`},
+		{Cell{Value: "a", Hue: Int(-30)}, `{"value":"a","hue":-30}`},
+		{Cell{Value: "a"}, `{"value":"a"}`},
+		{Cell{Value: "a", Symbol: "/icons.svg#i-user"}, `{"value":"a"}`},
+		{Cell{Value: "a", Symbol: "i user"}, `{"value":"a"}`},
+		{Cell{Value: "a", Symbol: "#i-user"}, `{"value":"a"}`},
+		{Cell{Value: "a", Symbol: "ï"}, `{"value":"a"}`},
+	} {
+		b, err := json.Marshal(c.cell)
+		if err != nil || string(b) != c.want {
+			t.Errorf("%+v: got %s (%v), want %s", c.cell, b, err, c.want)
+		}
+	}
+}
+
 func TestChildren(t *testing.T) {
 	inner := Button(ButtonProps{Variant: ButtonVariantPixel})
 	out := render(t, withChildren(Modal(ModalProps{Heading: "Launch?"}),

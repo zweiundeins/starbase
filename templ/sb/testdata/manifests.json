@@ -1235,7 +1235,7 @@
         "type": "json",
         "default": [],
         "docs": {
-          "description": "The columns: [{key, label?, width?, align?, sortable?, resizable?, min?, fit?}]. With resizable: resizable: false keeps a column's width, min is its narrowest (px, default 40), fit its width for the whole result (px). width is a CSS grid track (a number is px; default minmax(6rem, 1fr)); ch and em resolve in each row's own font, so style header text through ::part(column), never ::part(header); align is start, center or end. A row's value for a key is a scalar or a cell object {value, text?, suffix?, href?, tone?, title?}."
+          "description": "The columns: [{key, label?, width?, align?, sortable?, resizable?, min?, fit?}]. With resizable: resizable: false keeps a column's width, min is its narrowest (px, default 40), fit its width for the whole result (px). width is a CSS grid track (a number is px; default minmax(6rem, 1fr)); ch and em resolve in each row's own font, so style header text through ::part(column), never ::part(header); align is start, center or end. A row's value for a key is a scalar or a cell object {value, text?, suffix?, href?, tone?, hue?, symbol?, symbolLabel?, title?}."
         }
       },
       {
@@ -1244,7 +1244,7 @@
         "type": "json",
         "default": [],
         "docs": {
-          "description": "The rows at hand, objects keyed by column: all of them, or the window the server sent, starting at row offset. A value is a scalar, or a cell object {value, text, suffix, href, tone, title}: text replaces the formatted value, suffix follows it muted, href (http, https or mailto) makes it a link, tone (info, success, warning, danger, neutral) a badge, title a native tooltip on the text (only a supplement: it never shows on keyboard focus or touch). value is the sort key. Nothing is rendered as HTML."
+          "description": "The rows at hand, objects keyed by column: all of them, or the window the server sent, starting at row offset. A value is a scalar, or a cell object {value, text, suffix, href, tone, hue, symbol, symbolLabel, title}: text replaces the formatted value, suffix follows it muted, href (http, https or mailto) makes it a link, tone (info, success, warning, danger, neutral) a badge, hue (a number of degrees, taken mod 360) a badge in that hue when there is no tone, symbol the id of a \u003csymbol\u003e in the icons slot drawn before the text, symbolLabel the icon's name for screen readers, title a native tooltip on the text (only a supplement: it never shows on keyboard focus or touch). value is the sort key. Nothing is rendered as HTML."
         }
       },
       {
@@ -1446,6 +1446,10 @@
       {
         "name": "toolbar",
         "description": "Your own controls (e.g. export buttons), in a toolbar above the table, before the Columns button."
+      },
+      {
+        "name": "icons",
+        "description": "An \u003csvg\u003e of \u003csymbol\u003es with ids, never shown: cells name one in symbol. Copied into the table, again when it changes."
       }
     ],
     "events": [

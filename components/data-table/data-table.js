@@ -48,12 +48,18 @@ const link = (href) => {
 };
 const rich = (v, nf) => {
     if (!isCell(v))
-        return { t: text(v, nf), s: '', h: false, n: false, ti: '' };
+        return { t: text(v, nf), s: '', h: false, n: false, hu: '', sy: '', sl: '', ti: '' };
+    const n = tones.has(v.tone) ? String(v.tone) : false;
+    const sy = typeof v.symbol === 'string' && /^[\w-]+$/.test(v.symbol) ? v.symbol : '';
     return {
         t: v.text != null ? String(v.text) : text(v.value, nf),
         s: v.suffix != null ? String(v.suffix) : '',
         h: v.href ? link(v.href) : false,
-        n: tones.has(v.tone) ? String(v.tone) : false,
+        n,
+        hu: !n && typeof v.hue === 'number' && Number.isFinite(v.hue) ? String(((Math.round(v.hue) % 360) + 360) % 360) : '',
+        sy,
+        // The space keeps the label apart from the text in an accessible name.
+        sl: sy && v.symbolLabel != null && v.symbolLabel !== '' ? String(v.symbolLabel) + ' ' : '',
         ti: v.title != null ? String(v.title) : '',
     };
 };
@@ -294,7 +300,8 @@ const styles = /* css */ `
 .head:focus-visible, .th:focus-visible, .th button:focus-visible, .cell:focus-visible { outline: 2px solid var(--_focus); outline-offset: -2px; }
 /* Rich cells stay one line of inline boxes, so the row height never changes. */
 .text { color: inherit; text-decoration: none; }
-.text[href] {
+/* :where() leaves a linked badge its badge colours, with the underline. */
+.text:where([href]) {
 	color: var(--_focus);
 	text-decoration: underline;
 	text-decoration-color: color-mix(in oklch, currentColor 40%, transparent);
@@ -303,7 +310,7 @@ const styles = /* css */ `
 .text[href]:hover { text-decoration-color: currentColor; }
 .suffix { margin-inline-start: 0.35em; color: var(--_muted); }
 .suffix:empty { display: none; }
-[data-tone] {
+[data-tone], [data-hue] {
 	--_tone: var(--sb-info, #65BFFF);
 	padding-inline: 0.4em;
 	border: 1px solid color-mix(in oklch, var(--_tone) 45%, transparent);
@@ -316,11 +323,23 @@ const styles = /* css */ `
 [data-tone="warning"] { --_tone: var(--sb-warn, #F5C451); }
 [data-tone="danger"] { --_tone: var(--sb-danger, #F2777A); }
 [data-tone="neutral"] { --_tone: var(--_muted); }
+/* A hue badge: the page's --sb-hue-* lightness and chroma, else defaults
+   for the colour scheme, readable at every hue on an opaque fill. */
+[data-hue] {
+	--_tone: light-dark(oklch(var(--sb-hue-l, 0.45) var(--sb-hue-c, 0.15) var(--_h)), oklch(var(--sb-hue-l, 0.86) var(--sb-hue-c, 0.12) var(--_h)));
+	background: light-dark(oklch(var(--sb-hue-bg-l, 0.95) var(--sb-hue-bg-c, 0.04) var(--_h)), oklch(var(--sb-hue-bg-l, 0.32) var(--sb-hue-bg-c, 0.07) var(--_h)));
+	color: var(--_tone);
+}
+.icon { inline-size: 1em; block-size: 1em; margin-inline-end: 0.3em; vertical-align: -0.125em; fill: currentColor; }
+.icon:not(:has([href])) { display: none; }
+.sprite, .vh { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+/* --_h: a rule per degree. A typed attr() or a data-style per item made a re-sort of 240 x 8 hue cells take twice as long. */
+${Array.from({ length: 360 }, (_, i) => `[data-hue="${i}"]{--_h:${i}}`).join('')}
 @media (forced-colors: active) {
 	.th button::after { forced-color-adjust: none; background: CanvasText; }
 	.row[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 	.text[href] { color: LinkText; }
-	[data-tone] { background: none; border-color: CanvasText; }
+	:is([data-tone], [data-hue]) { background: none; border-color: CanvasText; }
 	.option:has(:disabled) { color: GrayText; }
 	.columns:is(:hover, [aria-expanded="true"]) { forced-color-adjust: none; background: Highlight; color: HighlightText; outline-color: HighlightText; }
 	.option:not(:has(:disabled)):hover { outline: 1px solid Highlight; outline-offset: -1px; }
@@ -333,8 +352,8 @@ const styles = /* css */ `
 `;
 rocket('sb-data-table', {
     props: ({ bool, json, number, oneOf, string }) => ({
-        columns: json.default(() => []).docs({ description: 'The columns: [{key, label?, width?, align?, sortable?, resizable?, min?, fit?}]. With resizable: resizable: false keeps a column\'s width, min is its narrowest (px, default 40), fit its width for the whole result (px). width is a CSS grid track (a number is px; default minmax(6rem, 1fr)); ch and em resolve in each row\'s own font, so style header text through ::part(column), never ::part(header); align is start, center or end. A row\'s value for a key is a scalar or a cell object {value, text?, suffix?, href?, tone?, title?}.' }),
-        rows: json.default(() => []).docs({ description: 'The rows at hand, objects keyed by column: all of them, or the window the server sent, starting at row offset. A value is a scalar, or a cell object {value, text, suffix, href, tone, title}: text replaces the formatted value, suffix follows it muted, href (http, https or mailto) makes it a link, tone (info, success, warning, danger, neutral) a badge, title a native tooltip on the text (only a supplement: it never shows on keyboard focus or touch). value is the sort key. Nothing is rendered as HTML.' }),
+        columns: json.default(() => []).docs({ description: 'The columns: [{key, label?, width?, align?, sortable?, resizable?, min?, fit?}]. With resizable: resizable: false keeps a column\'s width, min is its narrowest (px, default 40), fit its width for the whole result (px). width is a CSS grid track (a number is px; default minmax(6rem, 1fr)); ch and em resolve in each row\'s own font, so style header text through ::part(column), never ::part(header); align is start, center or end. A row\'s value for a key is a scalar or a cell object {value, text?, suffix?, href?, tone?, hue?, symbol?, symbolLabel?, title?}.' }),
+        rows: json.default(() => []).docs({ description: 'The rows at hand, objects keyed by column: all of them, or the window the server sent, starting at row offset. A value is a scalar, or a cell object {value, text, suffix, href, tone, hue, symbol, symbolLabel, title}: text replaces the formatted value, suffix follows it muted, href (http, https or mailto) makes it a link, tone (info, success, warning, danger, neutral) a badge, hue (a number of degrees, taken mod 360) a badge in that hue when there is no tone, symbol the id of a <symbol> in the icons slot drawn before the text, symbolLabel the icon\'s name for screen readers, title a native tooltip on the text (only a supplement: it never shows on keyboard focus or touch). value is the sort key. Nothing is rendered as HTML.' }),
         offset: number.min(0).docs({ description: 'Index of the first row in rows.' }),
         total: number.min(0).docs({ description: 'How many rows there are (at least offset plus the rows given).' }),
         rowKey: string.trim.default('id').docs({ description: 'The field that identifies a row, for the selection and sb-row-activate.' }),
@@ -358,7 +377,10 @@ rocket('sb-data-table', {
         resetWidthsLabel: string.trim.default('Reset column widths').docs({ description: 'The column picker\'s reset item.' }),
     }),
     manifest: {
-        slots: [{ name: 'toolbar', description: 'Your own controls (e.g. export buttons), in a toolbar above the table, before the Columns button.' }],
+        slots: [
+            { name: 'toolbar', description: 'Your own controls (e.g. export buttons), in a toolbar above the table, before the Columns button.' },
+            { name: 'icons', description: 'An <svg> of <symbol>s with ids, never shown: cells name one in symbol. Copied into the table, again when it changes.' },
+        ],
         events: [
             { name: 'sb-window', kind: 'custom-event', bubbles: true, composed: true, description: 'The view needs rows the table doesn\'t have (also on connect and on resize): detail { offset, count }, plus key and dir of the order to send them in. Answer with rows from that offset, offset and total.' },
             { name: 'sb-sort', kind: 'custom-event', bubbles: true, composed: true, description: 'A sortable header was clicked. detail: { key, dir }, plus the window to answer with (offset 0, count). Answer with those rows in that order, and the new sort; a table that holds every row has sorted them already.' },
@@ -455,6 +477,14 @@ rocket('sb-data-table', {
         tools.observe(host, { subtree: true, attributeFilter: ['hidden', 'style'] });
         cleanup(() => tools.disconnect());
         action('toolbar', ({ el }) => ($$.slotted = visible(el)));
+        // The page's sprite, <svg slot="icons"> (no slot shows it): copied in,
+        // where a cell's <use href="#id"> can reach its symbols.
+        const sheet = () => host.querySelector(':scope > [slot="icons"]');
+        const icons = () => $('.sprite')?.replaceChildren(...[...(sheet()?.childNodes ?? [])].map((n) => n.cloneNode(true)));
+        const sprite = new MutationObserver((rs) => rs.some((r) => (r.target === host ? r.type === 'childList' : r.attributeName === 'slot' || sheet()?.contains(r.target))) && icons());
+        sprite.observe(host, { childList: true, subtree: true, attributes: true, characterData: true });
+        cleanup(() => sprite.disconnect());
+        queueMicrotask(icons);
         // The menu's checkboxes follow the columns. A focused one stays with its
         // column; when the server drops that column, the neighbour takes the focus.
         const options = (before) => {
@@ -529,7 +559,7 @@ rocket('sb-data-table', {
                 const [nf] = intl(host);
                 for (const r of data) {
                     const v = rich(r?.[c.key], nf);
-                    w = Math.max(w, textWidth(v.t, font) + (v.s ? textWidth(v.s, font) + 0.35 * em : 0) + (v.n ? 0.8 * em + 2 : 0) + pad);
+                    w = Math.max(w, textWidth(v.t, font) + (v.s ? textWidth(v.s, font) + 0.35 * em : 0) + (v.n || v.hu ? 0.8 * em + 2 : 0) + (v.sy ? 1.3 * em : 0) + pad);
                 }
             }
             return clamp(c, Math.max(Math.ceil(w) + 1, c.fit ?? 0));
@@ -1021,6 +1051,7 @@ rocket('sb-data-table', {
 			</template>
 		`;
         return html `
+		<svg class="sprite" aria-hidden="true"></svg>
 		<div class="toolbar" part="toolbar" data-show="$$picker || $$slotted">
 			<slot name="toolbar" data-ref:tools data-on:slotchange="@toolbar()"></slot>
 			<button type="button" class="columns" part="columns-button" popovertarget="columns" aria-haspopup="dialog" aria-controls="columns"
@@ -1066,7 +1097,7 @@ rocket('sb-data-table', {
 				</template>
 			</div>
 			${loop('rows', null)}
-			${loop('rich', html `<a class="text" data-attr="{href: v?.h || false, title: v?.ti || false, tabindex: v?.h ? '-1' : false, 'data-tone': v?.n || false}" data-attr:part="'text' + (v?.h ? ' link' : '') + (v?.n ? ' badge' : '')" data-text="v?.t"></a><span class="suffix" part="suffix" data-text="v?.s || ''"></span>`)}
+			${loop('rich', html `<a class="text" data-attr="{href: v?.h || false, title: v?.ti || false, tabindex: v?.h ? '-1' : false, 'data-tone': v?.n || false, 'data-hue': v?.hu || false}" data-attr:part="'text' + (v?.h ? ' link' : '') + (v?.n || v?.hu ? ' badge' : '')"><svg class="icon" part="icon" aria-hidden="true" focusable="false"><use data-attr:href="v?.sy ? '#' + v.sy : false"></use></svg><span class="vh" data-text="v?.sl"></span><span data-text="v?.t"></span></a><span class="suffix" part="suffix" data-text="v?.s || ''"></span>`)}
 		</div>
 	`;
     },
