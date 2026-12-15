@@ -6,6 +6,26 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+#### Components
+
+- **`sb-data-table`, several values in one cell:** a row's value may be a list, an array of scalars and cell objects (`"weeks": [{"value": "KW 51", "tone": "info"}, {"value": "KW 53", "tone": "info"}]`), or a cell object with `items` and its own `value` as the sort key. Each item has its own link, badge and icon, on the row's one line. A list sorts by its `value`, else by its first item; an empty one sorts last. A screen reader and a copy get the items with `list-separator` between them (", " by default). On a cell with several links, F2 or Enter moves the focus to its first link, Tab and Shift+Tab go between them, and Escape or F2 return to the cell; `links-hint` tells a screen reader so. `sb-cell-activate` reports the clicked item's `value` and its `index`. In the templ wrappers: `sb.Cells{…}`, or `sb.Cell{Value: …, Items: …}`.
+- **`sb-data-table`, colours and icons:** `hue` (degrees) shows a cell as a badge in that hue, so a person or a space can have the same colour in a table as elsewhere on the page. Its lightness and chroma come from `--sb-hue-l`, `--sb-hue-c`, `--sb-hue-bg-l` and `--sb-hue-bg-c`, with defaults that reach at least 4.5:1 for every hue on light and dark themes. `symbol` draws an icon before the text, a `<symbol>` from an `<svg slot="icons">` inside the table, and `symbolLabel` names it for screen readers. `tone` still wins over `hue`. In Go: `Hue *int`, `Symbol` and `SymbolLabel` on `sb.Cell`.
+- **`sb-data-table`, long text:** a cell focused by keyboard whose text doesn't fit the table shows it whole, wrapped, in an overlay below or above the cell (the part `peek`); Escape closes it. Hover keeps the one-line peek. `title` on a cell sets a native tooltip.
+
+### Changed
+
+#### Components
+
+- **`sb-data-table`:** tables with cell objects render about 40% faster (85 rows of 8 cell objects: 154 ms, from 254 ms, in headless Chrome). A focused cell whose text opens the overlay no longer widens on one line as well.
+
+### Fixed
+
+#### Components
+
+- **`sb-data-table`:** after a sort or new rows, a cell without a suffix, link or tone no longer shows the one the row held before, which could be another row's live link.
+
 ## [0.12.1] - 2026-12-10
 
 One fix: ArrowDown on sb-tree's last row no longer adds an empty row labelled "undefined".
