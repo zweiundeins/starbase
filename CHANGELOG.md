@@ -8,7 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [0.13.0] - 2026-12-15
 
-Confluence-style tables in sb-data-table: several values in one cell, colours by hue, icons from a sprite, and the whole text of a long cell on keyboard focus. Tables draw two to three times faster, and a cell no longer keeps another row's link after a sort.
+Confluence-style tables in sb-data-table: several values in one cell, colours by hue, icons from a sprite, and the whole text of a long cell on keyboard focus. Tables draw two to three times faster, a cell no longer keeps another row's link after a sort, and Go 1.27.5 fixes four standard-library vulnerabilities.
 
 ### Added
 
@@ -24,6 +24,10 @@ Confluence-style tables in sb-data-table: several values in one cell, colours by
 
 - **`sb-data-table`:** cells are drawn directly instead of through a template per cell, so a table renders two to three times faster: 85 rows of 8 cell objects paint in about 100 ms in headless Chrome, from about 250 ms. The module `cells.ts` (`cells.js`) holds the cell model. A focused cell whose text opens the overlay no longer widens on one line as well.
 - **`sb-virtual-scroll`:** measuring the header no longer restyles every item: the scroll padding is set on the scroller itself, not through an inherited custom property.
+
+#### Site and server
+
+- **Go 1.27.5**, for four fixes in the standard library: excessive CPU use in `net/http`'s IDNA processing (GO-2026-7051) and in `httputil.ReverseProxy` with many trailers (GO-2026-7052), HTTP/2 connections through an HTTPS proxy pooled under the target's authority (GO-2026-7049), and memory held by unused errors in `encoding/json` decoding (GO-2026-7038).
 
 ### Fixed
 
