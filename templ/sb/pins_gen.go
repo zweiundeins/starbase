@@ -8,8 +8,8 @@ const (
 	release           = "0.12.1"
 	datastarPath      = "/c/datastar@5f98646d7d3d/datastar-rocket.js"
 	datastarIntegrity = "sha384-AfXVdZ/qxhMEHK4Nz/pJT6jl9xm3HGMBLBtC9yRuU5A7AQtXHYC0x6ap034vDqBV"
-	snapshot          = "2ba965fa3cdc"
-	snapshotIntegrity = "sha384-+1mTa3JsUrhvXjbijvuqm9TVTWQ6RJwGv1kBWH3Tn5OfhoyWvENTyOAtv9zcMKSQ"
+	snapshot          = "a8a202b9b8fd"
+	snapshotIntegrity = "sha384-7I7pz53qpzII9o8WGKBmUPlxH8AoI4J5aztGV+TJV8+lj0306BNP9rWTlzVZQ3dq"
 )
 
 var pinOrder = []Tag{TagAlert, TagAutoloader, TagBentoWorkspace, TagBusy, TagButton, TagCard, TagCheckbox, TagCheckboxGroup, TagCodeEditor, TagCodePlayground, TagContextMenu, TagCopyButton, TagCountUp, TagDataTable, TagDatePicker, TagDetails, TagDragGroup, TagDrawer, TagDropdown, TagECharts, TagGauge, TagImageCompare, TagInlineEdit, TagInput, TagKanbanBoard, TagMeter, TagModal, TagNebula, TagOdometer, TagPixelBoard, TagPopover, TagQRCode, TagRadioGroup, TagRange, TagRating, TagRelativeTime, TagSelect, TagSlider, TagSortableList, TagSortableTree, TagSparkline, TagStarfield, TagTabs, TagThemeSwitch, TagToast, TagTableOfContents, TagToggle, TagTooltip, TagTree, TagTypewriter, TagVirtualScroll, TagVoxel}
@@ -72,8 +72,8 @@ var pins = map[Tag]pin{
 		integrity: "sha384-agtGFGEoFd2B/gZY8j1OGVM4DzjKv3goak49nCEgEdXBCobGtELaUGGiluNhK1VL",
 	},
 	TagDataTable: {
-		bundle:    "data-table@63cbd09e2641/data-table.bundle.min.js",
-		integrity: "sha384-1WpaPGR3Gp7r8/gM3ppcL4AEL23nTvaoNSDLwWLGDbBCrleTZRK0qJgNB/x2srZc",
+		bundle:    "data-table@adb163246ba9/data-table.bundle.min.js",
+		integrity: "sha384-GHYf8d+xJ0ohRQb99xHnibcd+BdTgVRQ23aF0t6fPPDUiw2X0dj8ATSVyAd0K3Mc",
 		deps:      []Tag{TagVirtualScroll},
 	},
 	TagDatePicker: {
@@ -224,8 +224,8 @@ var pins = map[Tag]pin{
 		integrity: "sha384-MJtrHXkrIBtDYVc87DCRMD0LZUUm232bXC29n8beLgty7b4GaWFDb0Ms0FSaAvqT",
 	},
 	TagVirtualScroll: {
-		bundle:    "virtual-scroll@1e89e0453b4e/virtual-scroll.bundle.min.js",
-		integrity: "sha384-t+XsA2ZFVGabfDck378RXANlxMScZHvkJzyJUCuLnEb4ibJ6+ynjJsPMdiRCF1CE",
+		bundle:    "virtual-scroll@1c977df4bb7e/virtual-scroll.bundle.min.js",
+		integrity: "sha384-q8Hmz3BoVQgNcpLAxbcjaZGA5vzkhE+N3qrBXleCJMHEMwAWsSP0xyYchZAaWzp3",
 	},
 	TagVoxel: {
 		bundle:    "voxel@5d1f83aa3c8f/voxel.bundle.min.js",

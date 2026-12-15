@@ -1,5 +1,6 @@
 // Generated from data-table.ts by `go tool task ts`: edit the TypeScript, not this file.
 import { rocket, startPeeking, stopPeeking } from 'datastar';
+import { compare, isCell, item, keys, listOf, make, raw, richItems, text } from './cells.js';
 // Host getters must not subscribe callers (e.g. data-bind's sync effect).
 const peek = (fn) => {
     startPeeking();
@@ -29,62 +30,6 @@ const intls = new Map();
 const intl = (host) => {
     const l = locale(host.closest('[lang]')?.lang || document.documentElement.lang);
     return intls.get(l) ?? intls.set(l, [new Intl.NumberFormat(l), new Intl.Collator(l, { numeric: true })]).get(l);
-};
-// Cells: numbers in the reader's format (4,242.5), isolated so a minus sign
-// stays in front in right-to-left text; the rest as text.
-const text = (v, nf) => (typeof v === 'number' ? '⁨' + nf.format(v) + '⁩' : String(v ?? ''));
-const isCell = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const raw = (v) => (isCell(v) ? v.value : v);
-// A list's items, nested arrays flattened once (deeper ones show as text); null for one value.
-const listOf = (v) => {
-    const l = Array.isArray(v) ? v : isCell(v) && Array.isArray(v.items) ? v.items : null;
-    return l && l.flat();
-};
-const tones = new Set(['info', 'success', 'warning', 'danger', 'neutral']);
-// Only http, https and mailto links: javascript:, data: and the rest stay text.
-const link = (href) => {
-    try {
-        const u = new URL(String(href), document.baseURI);
-        return ['http:', 'https:', 'mailto:'].includes(u.protocol) && u.href;
-    }
-    catch {
-        return false;
-    }
-};
-const rich = (v, nf) => {
-    if (!isCell(v))
-        return { t: text(v, nf), s: '', h: false, n: false, hu: '', sy: '', sl: '', ti: '' };
-    const n = tones.has(v.tone) ? String(v.tone) : false;
-    const sy = typeof v.symbol === 'string' && /^[\w-]+$/.test(v.symbol) ? v.symbol : '';
-    return {
-        t: v.text != null ? String(v.text) : text(v.value, nf),
-        s: v.suffix != null ? String(v.suffix) : '',
-        h: v.href ? link(v.href) : false,
-        n,
-        hu: !n && typeof v.hue === 'number' && Number.isFinite(v.hue) ? String(((Math.round(v.hue) % 360) + 360) % 360) : '',
-        sy,
-        // The space keeps the label apart from the text in an accessible name.
-        sl: sy && v.symbolLabel != null && v.symbolLabel !== '' ? String(v.symbolLabel) + ' ' : '',
-        ti: v.title != null ? String(v.title) : '',
-    };
-};
-// A cell's items as rich() shows each: one for a single value.
-const richItems = (v, nf) => (listOf(v) ?? [v]).map((x) => rich(x, nf));
-// Local sorting: numbers by value, the rest as text in the reader's order
-// (numeric: "Io 2" before "Io 10"); missing values last in both directions.
-const missing = (v) => v == null || v === '';
-const keyOf = (v) => (isCell(v) ? (v.value ?? v.text) : v);
-// A list sorts by its value, else by its first item; an empty one is missing.
-const sortKey = (v) => {
-    const l = listOf(v);
-    return l ? ((isCell(v) ? v.value : null) ?? keyOf(l[0])) : keyOf(v);
-};
-const keys = (v) => (Array.isArray(v) ? v.map(String) : []);
-const compare = ({ key, dir }, collator) => ([a], [b]) => {
-    const x = sortKey(a?.[key]), y = sortKey(b?.[key]);
-    if (missing(x) || missing(y))
-        return Number(missing(x)) - Number(missing(y));
-    return (dir === 'desc' ? -1 : 1) * (typeof x === 'number' && typeof y === 'number' ? x - y : collator.compare(String(x), String(y)));
 };
 // Widths: {key: px}, whole positive px only.
 const sizes = (v) => {
@@ -321,7 +266,6 @@ const styles = /* css */ `
 }
 .text[href]:hover { text-decoration-color: currentColor; }
 .suffix { margin-inline-start: 0.35em; color: var(--_muted); }
-.suffix:empty { display: none; }
 /* Several values: isolated items on one line, and between them a separator
    that is read out and copied but not shown. */
 .item { position: relative; unicode-bidi: isolate; }
@@ -420,7 +364,7 @@ rocket('sb-data-table', {
         adoptStyles(host, styles);
         const $ = (s) => host.shadowRoot?.querySelector(s); // in the rendered template
         const root = () => host.shadowRoot;
-        // What the server sent, in plain variables (only $$.rows or $$.list is rendered).
+        // What the server sent, in plain variables ($$.rows is rendered, fill() draws its cells).
         // asked: the order an sb-sort of ours asked for, until rows in it arrive;
         // olds: the orders it replaced, until `until`; dropped: the rows of the
         // last answer not taken, which stay dropped.
@@ -449,8 +393,8 @@ rocket('sb-data-table', {
         };
         cleanup(shut);
         const orderOf = (o) => o.key + ' ' + o.dir;
-        // lists: the shown rows' items by column, while some cell holds a list.
-        let lists = null, filling = 0;
+        // cells: the shown rows' cells, a text each, or items when some value is a cell object or a list.
+        let cells = [], filling = 0;
         // Link mode: the focus on a link in a cell, by row key, column key and its index among the cell's links.
         let linking = null;
         const linksOf = (cell) => [...(cell?.querySelectorAll('a[href]') ?? [])];
@@ -458,69 +402,57 @@ rocket('sb-data-table', {
             const n = l.filter((v) => v.h).length;
             return n > 1 && props.linksHint.replace('{count}', nf.format(n));
         };
-        // The list loop's cells are drawn here, as plain elements: a template per
-        // item would compile its bindings again for every one.
-        const drawn = new WeakMap(), SVG = 'http://www.w3.org/2000/svg';
-        const make = (tag, cls, text, part = cls) => {
-            const e = document.createElement(tag);
-            e.className = cls;
-            part && e.setAttribute('part', part);
-            e.textContent = text;
-            return e;
+        // Cells are drawn here, as plain elements: data-for compiles a row's
+        // bindings again for every row (each a <script> under a CSP nonce).
+        const drawn = new WeakMap();
+        // The roving tab stop: the cell at $$fr, $$fc, once it is drawn.
+        let stop = null;
+        const tab = () => {
+            const c = $$.fr < 0 ? null : root().querySelector(`.row[data-r="${$$.fr}"] > [data-c="${$$.fc}"]`);
+            if (stop !== c)
+                stop?.setAttribute('tabindex', '-1'), c?.setAttribute('tabindex', '0'), (stop = c);
         };
         const fill = () => {
             filling = 0;
-            if (!lists)
-                return;
-            const [nf] = intl(host), sep = props.listSeparator, hint = props.linksHint;
-            let lost = false;
+            const [nf] = intl(host), sep = props.listSeparator, hint = props.linksHint, al = cols.map((c) => c.align).join();
+            const act = root().activeElement;
             for (const row of root().querySelectorAll('.row')) {
-                const l = lists[+row.dataset.r - off];
-                if (l)
-                    for (const cell of row.children) {
-                        const items = l[+cell.dataset.c] ?? [];
-                        const sig = sep + hint + JSON.stringify(items);
-                        if (drawn.get(cell) === sig)
-                            continue;
-                        drawn.set(cell, sig);
-                        lost ||= cell.contains(root().activeElement);
-                        const d = hintOf(items, nf);
-                        d ? cell.setAttribute('aria-description', d) : cell.removeAttribute('aria-description');
-                        cell.replaceChildren(...items.map((v, m) => {
-                            const item = make('span', 'item', '');
-                            const a = make('a', 'text', '');
-                            a.setAttribute('part', 'text' + (v.h ? ' link' : '') + (v.n || v.hu ? ' badge' : ''));
-                            if (v.h)
-                                (a.href = v.h), (a.tabIndex = -1);
-                            if (v.n)
-                                a.dataset.tone = v.n;
-                            else if (v.hu)
-                                a.dataset.hue = v.hu;
-                            if (v.ti)
-                                a.title = v.ti;
-                            if (v.sy) {
-                                const svg = document.createElementNS(SVG, 'svg'), use = document.createElementNS(SVG, 'use');
-                                svg.setAttribute('class', 'icon');
-                                svg.setAttribute('part', 'icon');
-                                svg.setAttribute('aria-hidden', 'true');
-                                svg.setAttribute('focusable', 'false');
-                                use.setAttribute('href', '#' + v.sy);
-                                svg.append(use);
-                                a.append(svg);
-                                if (v.sl)
-                                    a.append(make('span', 'vh', v.sl, ''));
-                            }
-                            a.append(v.t);
-                            if (m)
-                                item.append(make('span', 'sep', sep, ''));
-                            item.append(a, make('span', 'suffix', v.s));
-                            return item;
-                        }));
+                const l = row.dataset.r != null && cells[+row.dataset.r - off];
+                if (!l)
+                    continue;
+                const sig = sep + hint + al + JSON.stringify(l);
+                if (drawn.get(row) === sig)
+                    continue;
+                drawn.set(row, sig);
+                // Cells are kept, so a focused or hovered one stays so.
+                while (row.children.length > l.length)
+                    row.lastElementChild.remove();
+                l.forEach((v, j) => {
+                    let cell = row.children[j];
+                    if (!cell) {
+                        cell = row.appendChild(make('div', 'cell', ''));
+                        cell.setAttribute('role', 'gridcell');
+                        cell.setAttribute('tabindex', '-1');
+                        // Datastar's observer has nothing to bind in a drawn cell.
+                        cell.setAttribute('data-ignore', '');
                     }
+                    cell.dataset.c = String(j);
+                    cell.dataset.align = cols[j]?.align ?? 'start';
+                    const d = typeof v !== 'string' && hintOf(v, nf);
+                    d ? cell.setAttribute('aria-description', d) : cell.removeAttribute('aria-description');
+                    if (typeof v === 'string')
+                        cell.textContent = v;
+                    else
+                        cell.replaceChildren(...v.map((x, m) => item(x, m, sep)));
+                });
             }
-            if (lost)
+            if (stop && !stop.isConnected)
+                stop = null;
+            tab();
+            if (act && !act.isConnected)
                 refocus();
         };
+        effect(() => ($$.fr, $$.fc, peek(tab)));
         const keyAt = (i) => {
             const [r, j] = shown[i - off] ?? [];
             return r && String(raw(r[props.rowKey]) ?? j);
@@ -533,25 +465,24 @@ rocket('sb-data-table', {
             if (whole() && sort.key)
                 shown.sort(compare(sort, co));
             // As JSON: data-for clones plain rows fast, and a signal's rows would
-            // be proxies, which structuredClone refuses (a slow fallback).
-            // Rows with a cell object or a list take the second loop, whose cells
-            // fill() draws.
+            // be proxies, which structuredClone refuses (a slow fallback). Rows
+            // with a cell object or a list get items, the rest a text per cell.
             const fancy = shown.some(([r]) => cols.some((c) => isCell(r?.[c.key]) || Array.isArray(r?.[c.key])));
-            lists = fancy ? shown.map(([r]) => cols.map((c) => richItems(r?.[c.key], nf))) : null;
-            const out = JSON.stringify(shown.map(([r], j) => ({ i: off + j, k: keyAt(off + j), c: lists ? lists[j].map(() => 0) : cols.map((c) => text(r?.[c.key], nf)) })));
-            // Before the re-peek below, so it measures the new text.
-            if (fancy)
-                filling ||= requestAnimationFrame(fill);
+            cells = shown.map(([r]) => cols.map((c) => (fancy ? richItems(r?.[c.key], nf) : text(r?.[c.key], nf))));
+            const out = JSON.stringify(shown.map(([], j) => ({ i: off + j, k: keyAt(off + j) })));
             // Rows are reused by position: a peek belongs to the text they showed before.
-            const now = lists ? out + JSON.stringify(lists) : out;
+            const now = out + JSON.stringify(cells);
             if (now !== painted) {
                 painted = now;
                 shut();
                 host.shadowRoot?.querySelectorAll('.cell[data-peek]').forEach((c) => c.removeAttribute('data-peek'));
                 requestAnimationFrame(() => (peekCell(hovered, null), peekCell(focused, null)));
             }
-            $$.rows = fancy ? '[]' : out;
-            $$.list = fancy ? out : '[]';
+            $$.rows = out;
+            // Now for the rows data-for made at once, and next frame for the rest
+            // (before the re-peek above, so it measures the new text).
+            fill();
+            filling ||= requestAnimationFrame(fill);
             // Every key every time: a row's signal merges, so a missing key would keep its old value.
             $$.cols = JSON.stringify(cols.map((c) => ({ label: c.label, align: c.align, sortable: c.sortable, rz: c.rz, sort: sort.key === c.key ? (sort.dir === 'desc' ? 'descending' : 'ascending') : '' })));
         };
@@ -562,7 +493,6 @@ rocket('sb-data-table', {
             sorted = orderOf(sort);
         };
         $$.rows = '[]';
-        $$.list = '[]';
         $$.fr = -1; // the focus cell (roving tabindex): row (-1 the header), column
         $$.fc = 0;
         $$.hasFocus = false;
@@ -669,7 +599,6 @@ rocket('sb-data-table', {
             const vis = all.filter((c) => !hidden.includes(c.key));
             forced = !vis.length && all[0]?.key;
             cols = vis.length ? vis : all.slice(0, 1);
-            $$.al = cols.map((c) => c.align);
             $$.rz = props.resizable;
             $$.hint = props.resizeHint;
             $$.rlabel = props.resetWidthsLabel;
@@ -1158,25 +1087,6 @@ rocket('sb-data-table', {
         $$.slotted = visible(tools);
     },
     render: ({ html }) => {
-        // $$rows (plain cells) or $$list (cell objects and lists; fill() draws
-        // their cells): the same rows either way.
-        // r?. and || '[]': data-for can re-evaluate once with its signals gone.
-        const loop = (list, content) => html `
-			<!-- No ids on these repeated elements: the morph would park and move them.
-			     Few bindings per cell: each one is compiled again for every row. -->
-			<template data-for="r in JSON.parse($$${list} || '[]')">
-				<div class="row" part="row" role="row"
-					data-attr:part="$$mode !== 'none' && $$sel.includes(r?.k) ? 'row selected' : 'row'"
-					data-attr="{'data-r': r?.i, 'aria-rowindex': r?.i + 2, 'aria-selected': $$mode === 'none' ? null : String($$sel.includes(r?.k))}">
-					<template data-for="v, j in r?.c">
-						<div class="cell" part="cell" role="gridcell"
-							data-attr="{'data-c': j, 'data-align': $$al.at(j)}"
-							data-attr:tabindex="j === $$fc && r?.i === $$fr ? 0 : -1"
-							data-text="${content ? null : 'v'}">${content}</div>
-					</template>
-				</div>
-			</template>
-		`;
         return html `
 		<svg class="sprite" aria-hidden="true"></svg>
 		<div class="toolbar" part="toolbar" data-show="$$picker || $$slotted">
@@ -1223,8 +1133,13 @@ rocket('sb-data-table', {
 					</div>
 				</template>
 			</div>
-			${loop('rows', null)}
-			${loop('list', html ``)}
+			<!-- No ids on these repeated elements: the morph would park and move them.
+			     r?. and || '[]': data-for can re-evaluate once with its signals gone. -->
+			<template data-for="r in JSON.parse($$rows || '[]')">
+				<div class="row" part="row" role="row"
+					data-attr:part="$$mode !== 'none' && $$sel.includes(r?.k) ? 'row selected' : 'row'"
+					data-attr="{'data-r': r?.i, 'aria-rowindex': r?.i + 2, 'aria-selected': $$mode === 'none' ? null : String($$sel.includes(r?.k))}"></div>
+			</template>
 		</div>
 	`;
     },

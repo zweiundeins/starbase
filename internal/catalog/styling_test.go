@@ -14,7 +14,9 @@ import (
 var (
 	stylingPartRe  = regexp.MustCompile(`::part\(([a-z0-9 -]+)\)`)
 	stylingTokenRe = regexp.MustCompile(`(var\(\s*)?(--sb-[a-z0-9]+(?:-[a-z0-9]+)*)`)
-	sourcePartRe   = regexp.MustCompile(`\bpart="([^"]*)"`)
+	// part="…" in markup, or a part set from code: setAttribute('part', …) and
+	// sb-data-table's make(tag, class), whose class is its part.
+	sourcePartRe   = regexp.MustCompile(`\bpart="([^"]*)"|setAttribute\('part', ([^\n]*)|\bmake\('\w+', '([\w-]+)'`)
 	partNameRe     = regexp.MustCompile(`[a-z][a-z0-9-]*`)
 )
 
@@ -82,7 +84,7 @@ func TestStylingDocs(t *testing.T) {
 		parts := map[string]bool{}
 		for _, m := range sourcePartRe.FindAllStringSubmatch(src, -1) {
 			// A static list (part="tab") or an expression (data-attr:part="… ? 'tab selected' : 'tab'").
-			for _, p := range partNameRe.FindAllString(m[1], -1) {
+			for _, p := range partNameRe.FindAllString(m[1]+" "+m[2]+" "+m[3], -1) {
 				parts[p] = true
 			}
 		}

@@ -18,7 +18,8 @@ All notable changes to this project are documented here. The format follows
 
 #### Components
 
-- **`sb-data-table`:** tables with cell objects render about 40% faster (85 rows of 8 cell objects: 154 ms, from 254 ms, in headless Chrome). A focused cell whose text opens the overlay no longer widens on one line as well.
+- **`sb-data-table`:** cells are drawn directly instead of through a template per cell, so a table renders two to three times faster: 85 rows of 8 cell objects paint in about 100 ms in headless Chrome, from about 250 ms. The module `cells.ts` (`cells.js`) holds the cell model. A focused cell whose text opens the overlay no longer widens on one line as well.
+- **`sb-virtual-scroll`:** measuring the header no longer restyles every item: the scroll padding is set on the scroller itself, not through an inherited custom property.
 
 ### Fixed
 

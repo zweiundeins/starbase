@@ -26,7 +26,7 @@ try {
 	await settle(150)
 	const dump = () => [...el.shadowRoot.querySelectorAll('.row')].map((r) => {
 		const a = r.querySelector('[data-c="1"] a')
-		return [a.textContent.replace(/[\u2068\u2069]/g, ''), r.querySelector('[data-c="1"] .suffix').textContent, a.getAttribute('href') || '', a.dataset.tone || ''].join('|')
+		return [a.textContent.replace(/[\u2068\u2069]/g, ''), (r.querySelector('[data-c="1"] .suffix')?.textContent ?? ''), a.getAttribute('href') || '', a.dataset.tone || ''].join('|')
 	})
 	check('before', dump(), ['one|SUF|https://evil.example/|danger', 'two|||', '3|||'])
 	el.shadowRoot.querySelector('.th button').click()
