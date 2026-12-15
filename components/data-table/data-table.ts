@@ -56,15 +56,18 @@ const link = (href: unknown) => {
 	}
 }
 // What a rich row's template shows: t the text, s the suffix, h a checked
-// href, n the tone. Nothing here is ever parsed as markup.
-type Rich = { t: string; s?: string; h?: string | false; n?: unknown }
+// href, n the tone. Nothing here is ever parsed as markup. Every key every
+// time: data-for reuses rows by position and merges, so a missing key would
+// keep the previous row's suffix, link or tone.
+type Rich = { t: string; s: string; h: string | false; n: string | false }
 const rich = (v: unknown, nf: Intl.NumberFormat): Rich => {
-	if (!isCell(v)) return { t: text(v, nf) }
-	const c: Rich = { t: v.text != null ? String(v.text) : text(v.value, nf) }
-	if (v.suffix != null && v.suffix !== '') c.s = String(v.suffix)
-	if (v.href) c.h = link(v.href)
-	if (tones.has(v.tone)) c.n = v.tone
-	return c
+	if (!isCell(v)) return { t: text(v, nf), s: '', h: false, n: false }
+	return {
+		t: v.text != null ? String(v.text) : text(v.value, nf),
+		s: v.suffix != null ? String(v.suffix) : '',
+		h: v.href ? link(v.href) : false,
+		n: tones.has(v.tone) ? String(v.tone) : false,
+	}
 }
 // Local sorting: numbers by value, the rest as text in the reader's order
 // (numeric: "Io 2" before "Io 10"); missing values last in both directions.

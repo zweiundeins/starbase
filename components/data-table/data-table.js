@@ -48,15 +48,13 @@ const link = (href) => {
 };
 const rich = (v, nf) => {
     if (!isCell(v))
-        return { t: text(v, nf) };
-    const c = { t: v.text != null ? String(v.text) : text(v.value, nf) };
-    if (v.suffix != null && v.suffix !== '')
-        c.s = String(v.suffix);
-    if (v.href)
-        c.h = link(v.href);
-    if (tones.has(v.tone))
-        c.n = v.tone;
-    return c;
+        return { t: text(v, nf), s: '', h: false, n: false };
+    return {
+        t: v.text != null ? String(v.text) : text(v.value, nf),
+        s: v.suffix != null ? String(v.suffix) : '',
+        h: v.href ? link(v.href) : false,
+        n: tones.has(v.tone) ? String(v.tone) : false,
+    };
 };
 // Local sorting: numbers by value, the rest as text in the reader's order
 // (numeric: "Io 2" before "Io 10"); missing values last in both directions.
