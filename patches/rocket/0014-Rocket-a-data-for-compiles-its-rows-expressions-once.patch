@@ -1,0 +1,197 @@
+From 8423a456632ae5c2f1f7607f417f5377fc7710e8 Mon Sep 17 00:00:00 2001
+From: Michael Bolli <michael@zweiundeins.gmbh>
+Date: Tue, 15 Dec 2026 11:13:30 +0000
+Subject: [PATCH] Rocket: a data-for compiles its rows' expressions once, not
+ once per row
+
+A data-for rewrote each loop alias in a cloned row to that row's own
+signal path ($._rocket.<tag>.<id>._for.c101.row0.j), so every row's
+expressions had a text of their own and Datastar compiled each again:
+compileExpression calls Function() per binding outside CSP mode, with no
+cache, and the CSP path caches by text, which differed per row.
+
+An alias now reads its row through keys stored on the element:
+$._rocket.<tag>.<id>._for[el.__rocketFor.j[0]][el.__rocketFor.j[1]].j.
+Each element a row rewrites (its clone, data-if branches and nested
+loops inside it) gets the [controller, row] keys of every loop around
+it, so the text is the same for every row and every nested loop of a
+component instance. Keys and bind values keep the literal path.
+compileExpression caches by text in both modes, bounded to 4096
+entries, since each component instance writes its own path into its
+texts.
+
+100 rows x 8 cells with 4 binding attributes, headless Chromium:
+2,600 compiles before, 5 after; 500 rows: 13,000 before, 5 after.
+---
+ library/src/engine/csp.ts      | 34 +++++++++++++++++++---------
+ library/src/rocket/for.ts      | 41 +++++++++++++++++++++-------------
+ library/src/rocket/template.ts |  9 +++++++-
+ 3 files changed, 57 insertions(+), 27 deletions(-)
+
+diff --git a/library/src/engine/csp.ts b/library/src/engine/csp.ts
+index 87010760..7db8c353 100644
+--- a/library/src/engine/csp.ts
++++ b/library/src/engine/csp.ts
+@@ -33,26 +33,38 @@ export const prepareScript = (
+ export const createHTML = (html: string): any =>
+   policy ? policy.createHTML(html) : html
+ 
++// Rocket rows share their expression texts, so both paths compile each text once.
++// Bounded, since every component instance writes its own signal path into its texts.
+ const compiledExpressions = new Map<string, ExpressionFn>()
++const maxCompiledExpressions = 4096
+ 
+ export const compileExpression = (
+   argNames: string[],
+   expression: string,
+ ): ExpressionFn => {
+-  if (!cspEnabled) return Function(...argNames, expression) as ExpressionFn
+-
+   const source = `function(${argNames.join(',')}){${expression}\n}`
+-  const cached = compiledExpressions.get(source)
+-  if (cached) return cached
++  let compiled = compiledExpressions.get(source)
++  if (compiled) {
++    compiledExpressions.delete(source)
++    compiledExpressions.set(source, compiled)
++    return compiled
++  }
+ 
+-  const script = DOCUMENT.createElement('script')
+-  prepareScript(script, `document.currentScript.x=${source}`)
+-  DOCUMENT.head.appendChild(script)
+-  script.remove()
++  if (!cspEnabled) {
++    compiled = Function(...argNames, expression) as ExpressionFn
++  } else {
++    const script = DOCUMENT.createElement('script')
++    prepareScript(script, `document.currentScript.x=${source}`)
++    DOCUMENT.head.appendChild(script)
++    script.remove()
+ 
+-  const compiled = (script as any).x as ExpressionFn | undefined
+-  if (!compiled) {
+-    throw new Error('Blocked by CSP.')
++    compiled = (script as any).x as ExpressionFn | undefined
++    if (!compiled) {
++      throw new Error('Blocked by CSP.')
++    }
++  }
++  if (compiledExpressions.size >= maxCompiledExpressions) {
++    compiledExpressions.delete(compiledExpressions.keys().next().value!)
+   }
+   compiledExpressions.set(source, compiled)
+   return compiled
+diff --git a/library/src/rocket/for.ts b/library/src/rocket/for.ts
+index 7a4ac5e3..630339a0 100644
+--- a/library/src/rocket/for.ts
++++ b/library/src/rocket/for.ts
+@@ -1,7 +1,11 @@
+ import { genRx } from '@engine'
+ import { createError } from '@engine/errors'
+ import { effect, mergePaths, startPeeking, stopPeeking } from '@engine/signals'
+-import { rewriteDataAttributes, type TaggedLiteralScope } from './template'
++import {
++  rewriteDataAttributes,
++  rocketRowKeysProp,
++  type TaggedLiteralScope,
++} from './template'
+ 
+ type ForRow = {
+   start: Comment
+@@ -63,6 +67,15 @@ export const initRocketFors = (
+     template.parentNode!.insertBefore(start, template.nextSibling)
+     start.parentNode!.insertBefore(end, start.nextSibling)
+     const rows: ForRow[] = []
++    // Row paths are `<base>._for.<controller>.row<i>`; the expressions take both keys from `el`,
++    // so every row, and every copy of a nested loop, shares one expression text.
++    const rowSignal = (alias: string) =>
++      `${scope.signalPathBase}._for[el.${rocketRowKeysProp}.${alias}[0]][el.${rocketRowKeysProp}.${alias}[1]].${alias}`
++    const rowSignals = {
++      ...scope.rowSignals,
++      [item]: rowSignal(item),
++      [index]: rowSignal(index),
++    }
+     const stop = effect(() => {
+       const next = rx(template)
+       const items =
+@@ -130,15 +143,18 @@ export const initRocketFors = (
+           startPeeking()
+           try {
+             const fragment = document.importNode(template.content, true)
+-            const localSignals = {
+-              ...(scope.localSignals ?? {}),
+-              [item]: `${pathBase}.${item}`,
+-              [index]: `${pathBase}.${index}`,
+-            }
+-            rewriteDataAttributes(fragment, {
++            const rowKey: [string, string] = [controllerId, `row${i}`]
++            const rowScope: TaggedLiteralScope = {
+               ...scope,
+-              localSignals,
+-            })
++              localSignals: {
++                ...(scope.localSignals ?? {}),
++                [item]: `${pathBase}.${item}`,
++                [index]: `${pathBase}.${index}`,
++              },
++              rowSignals,
++              rowKeys: { ...scope.rowKeys, [item]: rowKey, [index]: rowKey },
++            }
++            rewriteDataAttributes(fragment, rowScope)
+             const rowStart = document.createComment('rocket-for:row:start')
+             const rowEnd = document.createComment('rocket-for:row:end')
+             const nodes = [...fragment.childNodes]
+@@ -153,12 +169,7 @@ export const initRocketFors = (
+             }
+             for (const node of nodes) {
+               if (node instanceof Element) {
+-                row.cleanups.push(
+-                  ...initNested(node, {
+-                    ...scope,
+-                    localSignals,
+-                  }),
+-                )
++                row.cleanups.push(...initNested(node, rowScope))
+               }
+             }
+           } finally {
+diff --git a/library/src/rocket/template.ts b/library/src/rocket/template.ts
+index 3a96b2d8..e1a73763 100644
+--- a/library/src/rocket/template.ts
++++ b/library/src/rocket/template.ts
+@@ -8,8 +8,14 @@ import { aliasify, modifyCasing, unaliasify } from '@utils/text'
+ export type TaggedLiteralScope = {
+   signalPathBase: string
+   localSignals?: Record<string, string>
++  // Loop aliases in expressions: one text for every row, which reads its row from `el`.
++  rowSignals?: Record<string, string>
++  // The `[controller, row]` keys of each loop alias, stored on every element a row rewrites.
++  rowKeys?: Record<string, [string, string]>
+ }
+ 
++export const rocketRowKeysProp = '__rocketFor'
++
+ export type TaggedLiteral = (
+   strings: TemplateStringsArray,
+   ...values: unknown[]
+@@ -469,7 +475,7 @@ const rewriteDatastarExpression = (
+           ? match
+           : `@${rocketDispatchActionName}(${JSON.stringify(action)},`
+       }
+-      return `$.${localSignals[alias!]}`
++      return `$.${scope.rowSignals?.[alias!] ?? localSignals[alias!]}`
+     },
+   )
+ }
+@@ -502,6 +508,7 @@ export const rewriteDataAttributes = (
+       ? [root, ...root.querySelectorAll('*')]
+       : [...root.children, ...root.querySelectorAll('*')]
+   for (const node of nodes) {
++    if (scope.rowKeys) (node as any)[rocketRowKeysProp] = scope.rowKeys
+     for (const attr of [...node.attributes]) {
+       if (!attr.name.startsWith('data-')) continue
+       const attrBody = unaliasify(attr.name.slice(5))
+-- 
+2.47.3
+

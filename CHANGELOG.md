@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+#### Components
+
+- **Rocket lists compile their rows' Datastar expressions once instead of once per row.** A `data-for` wrote each row's own signal path into its rows' expressions, so every row had texts of its own and Datastar compiled each again. With `patches/rocket/0014` a row reads its path from keys on its elements, and Datastar compiles each text once: in headless Chromium an `sb-tree` with 300 items renders in about 140 ms instead of 220 (27 compiles instead of 8,103), and an opened `sb-select` with 500 options in about 90 ms instead of 290 (34 instead of 3,532). Pages and pinned install snippets load the new build (`/c/datastar@45e4dae8790c/`); on the official release the components work as before, only slower on long lists.
+
 ## [0.13.0] - 2026-12-15
 
 Confluence-style tables in sb-data-table: several values in one cell, colours by hue, icons from a sprite, and the whole text of a long cell on keyboard focus. Tables draw two to three times faster, a cell no longer keeps another row's link after a sort, and Go 1.27.5 fixes four standard-library vulnerabilities.
