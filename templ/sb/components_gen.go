@@ -1201,16 +1201,18 @@ type DataTableProps struct {
 	// ch and em resolve in each row's own font, so style header text through
 	// ::part(column), never ::part(header); align is start, center or end. A
 	// row's value for a key is a scalar or a cell object {value, text?,
-	// suffix?, href?, tone?}. Attribute columns, as JSON; nil leaves it out.
+	// suffix?, href?, tone?, title?}. Attribute columns, as JSON; nil leaves
+	// it out.
 	Columns []Column
 
 	// The rows at hand, objects keyed by column: all of them, or the window
 	// the server sent, starting at row offset. A value is a scalar, or a cell
-	// object {value, text, suffix, href, tone}: text replaces the formatted
-	// value, suffix follows it muted, href (http, https or mailto) makes it a
-	// link, tone (info, success, warning, danger, neutral) a badge. value is
-	// the sort key. Nothing is rendered as HTML. Attribute rows, as JSON; nil
-	// leaves it out.
+	// object {value, text, suffix, href, tone, title}: text replaces the
+	// formatted value, suffix follows it muted, href (http, https or mailto)
+	// makes it a link, tone (info, success, warning, danger, neutral) a badge,
+	// title a native tooltip on the text (only a supplement: it never shows on
+	// keyboard focus or touch). value is the sort key. Nothing is rendered as
+	// HTML. Attribute rows, as JSON; nil leaves it out.
 	Rows []map[string]any
 
 	// Index of the first row in rows. Attribute offset; 0 (the default) leaves

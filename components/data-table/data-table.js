@@ -48,12 +48,13 @@ const link = (href) => {
 };
 const rich = (v, nf) => {
     if (!isCell(v))
-        return { t: text(v, nf), s: '', h: false, n: false };
+        return { t: text(v, nf), s: '', h: false, n: false, ti: '' };
     return {
         t: v.text != null ? String(v.text) : text(v.value, nf),
         s: v.suffix != null ? String(v.suffix) : '',
         h: v.href ? link(v.href) : false,
         n: tones.has(v.tone) ? String(v.tone) : false,
+        ti: v.title != null ? String(v.title) : '',
     };
 };
 // Local sorting: numbers by value, the rest as text in the reader's order
@@ -157,7 +158,7 @@ const styles = /* css */ `
 .columns:hover, .columns[aria-expanded="true"], ::slotted(button:hover) { color: var(--_text); background: var(--_hover); }
 ::slotted(button:disabled) { opacity: 0.5; cursor: default; }
 ::slotted([hidden]) { display: none; }
-.menu {
+.menu, .more {
 	margin: 0;
 	padding: 0;
 	border: 0;
@@ -166,7 +167,12 @@ const styles = /* css */ `
 	overflow: visible;
 	filter: drop-shadow(var(--_shadow));
 }
+/* The focused cell's whole text, wrapped: a copy, so pointers go through it. */
+.more { pointer-events: none; }
+.more .panel { display: block; box-sizing: border-box; min-inline-size: 0; max-inline-size: min(40ch, var(--_w)); max-block-size: none; padding-inline: 0.75rem; line-height: 1.4; overflow-wrap: anywhere; }
 @supports (anchor-name: --a) {
+	.row .cell:focus { anchor-name: --sb-peek; }
+	.more { position-anchor: --sb-peek; inset: auto; position-area: block-end span-inline-end; margin-block: 2px; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; }
 	.menu { position-anchor: --sb-columns; inset: auto; position-area: block-end span-inline-start; margin-block-start: 4px; position-try-fallbacks: flip-block, flip-inline; }
 }
 .panel {
@@ -327,8 +333,8 @@ const styles = /* css */ `
 `;
 rocket('sb-data-table', {
     props: ({ bool, json, number, oneOf, string }) => ({
-        columns: json.default(() => []).docs({ description: 'The columns: [{key, label?, width?, align?, sortable?, resizable?, min?, fit?}]. With resizable: resizable: false keeps a column\'s width, min is its narrowest (px, default 40), fit its width for the whole result (px). width is a CSS grid track (a number is px; default minmax(6rem, 1fr)); ch and em resolve in each row\'s own font, so style header text through ::part(column), never ::part(header); align is start, center or end. A row\'s value for a key is a scalar or a cell object {value, text?, suffix?, href?, tone?}.' }),
-        rows: json.default(() => []).docs({ description: 'The rows at hand, objects keyed by column: all of them, or the window the server sent, starting at row offset. A value is a scalar, or a cell object {value, text, suffix, href, tone}: text replaces the formatted value, suffix follows it muted, href (http, https or mailto) makes it a link, tone (info, success, warning, danger, neutral) a badge. value is the sort key. Nothing is rendered as HTML.' }),
+        columns: json.default(() => []).docs({ description: 'The columns: [{key, label?, width?, align?, sortable?, resizable?, min?, fit?}]. With resizable: resizable: false keeps a column\'s width, min is its narrowest (px, default 40), fit its width for the whole result (px). width is a CSS grid track (a number is px; default minmax(6rem, 1fr)); ch and em resolve in each row\'s own font, so style header text through ::part(column), never ::part(header); align is start, center or end. A row\'s value for a key is a scalar or a cell object {value, text?, suffix?, href?, tone?, title?}.' }),
+        rows: json.default(() => []).docs({ description: 'The rows at hand, objects keyed by column: all of them, or the window the server sent, starting at row offset. A value is a scalar, or a cell object {value, text, suffix, href, tone, title}: text replaces the formatted value, suffix follows it muted, href (http, https or mailto) makes it a link, tone (info, success, warning, danger, neutral) a badge, title a native tooltip on the text (only a supplement: it never shows on keyboard focus or touch). value is the sort key. Nothing is rendered as HTML.' }),
         offset: number.min(0).docs({ description: 'Index of the first row in rows.' }),
         total: number.min(0).docs({ description: 'How many rows there are (at least offset plus the rows given).' }),
         rowKey: string.trim.default('id').docs({ description: 'The field that identifies a row, for the selection and sb-row-activate.' }),
@@ -386,6 +392,20 @@ rocket('sb-data-table', {
         // widths: the local map (view state); drag: a resize under way, now its width.
         let widths = sizes(props.widths), drag = null;
         let entered = null, painting = 0, measuring = 0;
+        // hovered, focused: the cells that may peek; more: the cell whose whole
+        // text the overlay (.more) shows.
+        let hovered = null, focused = null, more = null, drawn = '';
+        const scrollers = () => [window, $('.grid')?.shadowRoot?.querySelector('.scroller')];
+        const shut = () => {
+            if (!more)
+                return;
+            more = null;
+            const o = $('.more');
+            o?.matches(':popover-open') && o.hidePopover();
+            for (const s of scrollers())
+                s?.removeEventListener('scroll', shut, true);
+        };
+        cleanup(shut);
         const orderOf = (o) => o.key + ' ' + o.dir;
         const keyAt = (i) => {
             const [r, j] = shown[i - off] ?? [];
@@ -403,6 +423,13 @@ rocket('sb-data-table', {
             // Rows with a cell object take the second loop, whose cells cost more.
             const fancy = shown.some(([r]) => cols.some((c) => isCell(r?.[c.key])));
             const out = JSON.stringify(shown.map(([r], j) => ({ i: off + j, k: keyAt(off + j), c: cols.map((c) => (fancy ? rich : text)(r?.[c.key], nf)) })));
+            // Rows are reused by position: a peek belongs to the text they showed before.
+            if (out !== drawn) {
+                drawn = out;
+                shut();
+                host.shadowRoot?.querySelectorAll('.cell[data-peek]').forEach((c) => c.removeAttribute('data-peek'));
+                requestAnimationFrame(() => (peekCell(hovered, null), peekCell(focused, null)));
+            }
             if (fancy)
                 ($$.rows = '[]'), ($$.rich = out);
             else
@@ -714,18 +741,40 @@ rocket('sb-data-table', {
                 ($$.fr = +c.closest('[data-r]').dataset.r), ($$.fc = +c.dataset.c);
             const was = focused;
             if ((focused = cellOf(evt)) !== was)
-                peekCell(focused, was);
+                peekCell(focused, was), focused && open(focused);
             if (evt.target.classList?.contains('grip') && cols[$$.fc])
                 entered = { key: cols[$$.fc].key, w: widths[cols[$$.fc].key] };
         });
         // Only a clipped cell gets data-peek, while it is hovered or focused.
-        let hovered = null, focused = null;
         const peekCell = (cell, was) => {
             if (was && was !== hovered && was !== focused)
                 was.removeAttribute('data-peek');
-            if (cell && !cell.hasAttribute('data-peek') && cell.scrollWidth > cell.clientWidth)
+            if (cell && cell !== more && !cell.hasAttribute('data-peek') && cell.scrollWidth > cell.clientWidth)
                 cell.setAttribute('data-peek', '');
         };
+        // A keyboard-focused cell whose one-line peek runs past the table's
+        // visible edge shows its text in the overlay instead (not on hover, so it
+        // never covers the row a pointer aims at; not with links, which a copy
+        // can't follow). A frame later, after the scroll that brought it in view.
+        const open = (cell) => requestAnimationFrame(() => {
+            const o = $('.more'), g = $('.grid');
+            if (!o || !g || more || cell !== focused || !cell.hasAttribute('data-peek') || !cell.matches(':focus-visible') || cell.querySelector('a[href]'))
+                return;
+            const b = g.getBoundingClientRect(), r = cell.getBoundingClientRect();
+            if (r.left >= b.left - 1 && r.right <= b.right + 1)
+                return;
+            more = cell;
+            cell.removeAttribute('data-peek');
+            o.firstElementChild.textContent = cell.textContent;
+            o.style.setProperty('--_w', b.width + 'px');
+            o.showPopover();
+            for (const s of scrollers())
+                s?.addEventListener('scroll', shut, true);
+            if (anchors)
+                return;
+            const c = cell.getBoundingClientRect(), h = o.offsetHeight, rtl = host.matches(':dir(rtl)');
+            Object.assign(o.style, { position: 'fixed', inset: 'auto', top: (c.bottom + h + 2 > innerHeight ? c.top - h - 2 : c.bottom + 2) + 'px', [rtl ? 'right' : 'left']: (rtl ? innerWidth - c.right : c.left) + 'px' });
+        });
         const cellOf = (evt) => evt.target.closest?.('.row .cell') ?? null;
         action('over', ({ evt }) => {
             const was = hovered;
@@ -740,6 +789,8 @@ rocket('sb-data-table', {
             // A cell re-rendered away also "loses" focus, but that's not leaving
             // (refocus picks it up): decide a frame later, when it is gone.
             const t = evt.target;
+            if (t === more)
+                shut();
             if (t === focused)
                 peekCell((focused = null), t);
             requestAnimationFrame(() => t.isConnected && !$('.grid')?.contains(host.shadowRoot?.activeElement ?? null) && ($$.hasFocus = false));
@@ -881,6 +932,9 @@ rocket('sb-data-table', {
             const grip = target.closest('.grip');
             if (grip)
                 return gripKey(evt, grip);
+            // The first Escape closes the overlay, and only that: an sb-modal around the table gets the next.
+            if (more && evt.key === 'Escape' && !evt.defaultPrevented)
+                return evt.preventDefault(), evt.stopPropagation(), shut();
             // Alt+Arrow on a header: to its separator.
             if (evt.altKey && (evt.key === 'ArrowRight' || evt.key === 'ArrowLeft') && target.closest('.head') && props.resizable && cols[$$.fc]?.rz) {
                 evt.preventDefault();
@@ -930,8 +984,12 @@ rocket('sb-data-table', {
                     return;
             }
             evt.preventDefault();
-            $$.fr = r = Math.max(-1, Math.min(r, $$.n - 1));
-            $$.fc = Math.max(0, Math.min(c, last));
+            r = Math.max(-1, Math.min(r, $$.n - 1));
+            c = Math.max(0, Math.min(c, last));
+            if (r !== $$.fr || c !== $$.fc)
+                shut();
+            $$.fr = r;
+            $$.fc = c;
             if (r >= 0)
                 $('.grid').scrollToIndex?.(r, { block: 'nearest' });
             refocus(true);
@@ -985,6 +1043,7 @@ rocket('sb-data-table', {
 			data-on:sb-window="@window()" data-on:keydown="@key()" data-on:focusin="@focusin()" data-on:focusout="@focusout()"
 			data-on:click="@click()" data-on:auxclick="@aux()" data-on:dblclick="@activate()"
 			data-on:pointerover="@over()" data-on:pointerleave="@leave()"></sb-virtual-scroll>
+		<div class="more" popover="manual" aria-hidden="true"><div class="panel" part="peek"></div></div>
 		<!-- The header and the rows are rendered here and handed to the list (onFirstRender): a list
 		     upgraded before this template is scoped would take their $$ bindings for its own. -->
 		<div hidden data-ref:parts>
@@ -1007,7 +1066,7 @@ rocket('sb-data-table', {
 				</template>
 			</div>
 			${loop('rows', null)}
-			${loop('rich', html `<a class="text" data-attr="{href: v?.h || false, tabindex: v?.h ? '-1' : false, 'data-tone': v?.n || false}" data-attr:part="'text' + (v?.h ? ' link' : '') + (v?.n ? ' badge' : '')" data-text="v?.t"></a><span class="suffix" part="suffix" data-text="v?.s || ''"></span>`)}
+			${loop('rich', html `<a class="text" data-attr="{href: v?.h || false, title: v?.ti || false, tabindex: v?.h ? '-1' : false, 'data-tone': v?.n || false}" data-attr:part="'text' + (v?.h ? ' link' : '') + (v?.n ? ' badge' : '')" data-text="v?.t"></a><span class="suffix" part="suffix" data-text="v?.s || ''"></span>`)}
 		</div>
 	`;
     },

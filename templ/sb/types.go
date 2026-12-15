@@ -149,6 +149,9 @@ type Cell struct {
 	// templ's href.
 	Href string   `json:"href,omitempty"`
 	Tone CellTone `json:"tone,omitempty"`
+	// Title is the text's native tooltip: a supplement, since it never shows
+	// on keyboard focus or touch.
+	Title string `json:"title,omitempty"`
 }
 
 // MarshalJSON writes the cell with its Href sanitized.

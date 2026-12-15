@@ -114,15 +114,17 @@ test('peek', async () => {
 	check('a focused clipped cell peeks', cellAt(3, 0).hasAttribute('data-peek'), true)
 	await press('ArrowRight')
 	const next = cellAt(3, 1)
-	check('the arrow key moves the peek with the focus', [el.shadowRoot.activeElement === next, next.hasAttribute('data-peek'), cellAt(3, 0).hasAttribute('data-peek')], [true, true, false])
-	check('the focused peek grows', rect(next).width > tracks[1].width + 50, true)
+	// Its text runs past the table even on one line: the overlay shows it instead (TestDataTablePeek).
+	check('the arrow key moves the peek with the focus', [el.shadowRoot.activeElement === next, $(el, '.more').matches(':popover-open'), cellAt(3, 0).hasAttribute('data-peek')], [true, true, false])
+	check('the cell keeps its track', Math.round(rect(next).width), Math.round(tracks[1].width))
 	check('focus keeps the sizes too', sizes(), before)
 
 	// The sticky header paints over a peeking cell scrolled under it.
 	scroller.scrollTop = 20
 	await frame()
 	const under = cellAt(0, 1)
-	under.focus({ preventScroll: true })
+	el.shadowRoot.activeElement?.blur()
+	await mouse('mouseMoved', rect(under).left + 10, rect(under).bottom - 4)
 	await frame()
 	const head = rect($(el, '.head'))
 	const hit = el.shadowRoot.elementFromPoint(Math.min(rect(under).right, head.right) - 20, head.bottom - 4)

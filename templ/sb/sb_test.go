@@ -457,3 +457,15 @@ func TestEnumNames(t *testing.T) {
 		t.Errorf("only %d constants checked", checked)
 	}
 }
+
+func TestCellJSON(t *testing.T) {
+	for c, want := range map[*Cell]string{
+		{Value: 1, Title: "Tip"}: `{"value":1,"title":"Tip"}`,
+		{Value: "a"}:             `{"value":"a"}`,
+	} {
+		b, err := json.Marshal(*c)
+		if err != nil || string(b) != want {
+			t.Errorf("%+v: %s %v, want %s", *c, b, err, want)
+		}
+	}
+}

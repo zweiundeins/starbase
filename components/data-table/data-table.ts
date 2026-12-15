@@ -21,9 +21,9 @@ const internalsOf = (host: HTMLElement) => internals.get(host) ?? internals.set(
 const notch = (p: string) => `var(--_nc, polygon(${p} 0, calc(100% - ${p}) 0, calc(100% - ${p}) ${p}, 100% ${p}, 100% calc(100% - ${p}), calc(100% - ${p}) calc(100% - ${p}), calc(100% - ${p}) 100%, ${p} 100%, ${p} calc(100% - ${p}), 0 calc(100% - ${p}), 0 ${p}, ${p} ${p}))`
 
 // A row from the server: its values by column key. A value is a scalar, or
-// a cell object {value, text, suffix, href, tone}.
+// a cell object {value, text, suffix, href, tone, title}.
 type Row = Record<string, unknown>
-type Cell = { value?: unknown; text?: unknown; suffix?: unknown; href?: unknown; tone?: unknown }
+type Cell = { value?: unknown; text?: unknown; suffix?: unknown; href?: unknown; tone?: unknown; title?: unknown }
 type Align = 'start' | 'center' | 'end'
 // rz: resizable; min: the narrowest it may be dragged; fit: the server's fit width (px).
 type Column = { key: string; label: string; width?: unknown; align: Align; sortable: boolean; rz: boolean; min: number; fit?: number }
@@ -56,17 +56,18 @@ const link = (href: unknown) => {
 	}
 }
 // What a rich row's template shows: t the text, s the suffix, h a checked
-// href, n the tone. Nothing here is ever parsed as markup. Every key every
-// time: data-for reuses rows by position and merges, so a missing key would
-// keep the previous row's suffix, link or tone.
-type Rich = { t: string; s: string; h: string | false; n: string | false }
+// href, n the tone, ti the tooltip. Nothing here is ever parsed as markup.
+// Every key every time: data-for reuses rows by position and merges, so a
+// missing key would keep the previous row's suffix, link or tone.
+type Rich = { t: string; s: string; h: string | false; n: string | false; ti: string }
 const rich = (v: unknown, nf: Intl.NumberFormat): Rich => {
-	if (!isCell(v)) return { t: text(v, nf), s: '', h: false, n: false }
+	if (!isCell(v)) return { t: text(v, nf), s: '', h: false, n: false, ti: '' }
 	return {
 		t: v.text != null ? String(v.text) : text(v.value, nf),
 		s: v.suffix != null ? String(v.suffix) : '',
 		h: v.href ? link(v.href) : false,
 		n: tones.has(v.tone) ? String(v.tone) : false,
+		ti: v.title != null ? String(v.title) : '',
 	}
 }
 // Local sorting: numbers by value, the rest as text in the reader's order
@@ -173,7 +174,7 @@ const styles = /* css */ `
 .columns:hover, .columns[aria-expanded="true"], ::slotted(button:hover) { color: var(--_text); background: var(--_hover); }
 ::slotted(button:disabled) { opacity: 0.5; cursor: default; }
 ::slotted([hidden]) { display: none; }
-.menu {
+.menu, .more {
 	margin: 0;
 	padding: 0;
 	border: 0;
@@ -182,7 +183,12 @@ const styles = /* css */ `
 	overflow: visible;
 	filter: drop-shadow(var(--_shadow));
 }
+/* The focused cell's whole text, wrapped: a copy, so pointers go through it. */
+.more { pointer-events: none; }
+.more .panel { display: block; box-sizing: border-box; min-inline-size: 0; max-inline-size: min(40ch, var(--_w)); max-block-size: none; padding-inline: 0.75rem; line-height: 1.4; overflow-wrap: anywhere; }
 @supports (anchor-name: --a) {
+	.row .cell:focus { anchor-name: --sb-peek; }
+	.more { position-anchor: --sb-peek; inset: auto; position-area: block-end span-inline-end; margin-block: 2px; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; }
 	.menu { position-anchor: --sb-columns; inset: auto; position-area: block-end span-inline-start; margin-block-start: 4px; position-try-fallbacks: flip-block, flip-inline; }
 }
 .panel {
@@ -344,8 +350,8 @@ const styles = /* css */ `
 
 rocket('sb-data-table', {
 	props: ({ bool, json, number, oneOf, string }) => ({
-		columns: json.default(() => []).docs({ description: 'The columns: [{key, label?, width?, align?, sortable?, resizable?, min?, fit?}]. With resizable: resizable: false keeps a column\'s width, min is its narrowest (px, default 40), fit its width for the whole result (px). width is a CSS grid track (a number is px; default minmax(6rem, 1fr)); ch and em resolve in each row\'s own font, so style header text through ::part(column), never ::part(header); align is start, center or end. A row\'s value for a key is a scalar or a cell object {value, text?, suffix?, href?, tone?}.' }),
-		rows: json.default(() => []).docs({ description: 'The rows at hand, objects keyed by column: all of them, or the window the server sent, starting at row offset. A value is a scalar, or a cell object {value, text, suffix, href, tone}: text replaces the formatted value, suffix follows it muted, href (http, https or mailto) makes it a link, tone (info, success, warning, danger, neutral) a badge. value is the sort key. Nothing is rendered as HTML.' }),
+		columns: json.default(() => []).docs({ description: 'The columns: [{key, label?, width?, align?, sortable?, resizable?, min?, fit?}]. With resizable: resizable: false keeps a column\'s width, min is its narrowest (px, default 40), fit its width for the whole result (px). width is a CSS grid track (a number is px; default minmax(6rem, 1fr)); ch and em resolve in each row\'s own font, so style header text through ::part(column), never ::part(header); align is start, center or end. A row\'s value for a key is a scalar or a cell object {value, text?, suffix?, href?, tone?, title?}.' }),
+		rows: json.default(() => []).docs({ description: 'The rows at hand, objects keyed by column: all of them, or the window the server sent, starting at row offset. A value is a scalar, or a cell object {value, text, suffix, href, tone, title}: text replaces the formatted value, suffix follows it muted, href (http, https or mailto) makes it a link, tone (info, success, warning, danger, neutral) a badge, title a native tooltip on the text (only a supplement: it never shows on keyboard focus or touch). value is the sort key. Nothing is rendered as HTML.' }),
 		offset: number.min(0).docs({ description: 'Index of the first row in rows.' }),
 		total: number.min(0).docs({ description: 'How many rows there are (at least offset plus the rows given).' }),
 		rowKey: string.trim.default('id').docs({ description: 'The field that identifies a row, for the selection and sb-row-activate.' }),
@@ -403,6 +409,18 @@ rocket('sb-data-table', {
 		// widths: the local map (view state); drag: a resize under way, now its width.
 		let widths = sizes(props.widths), drag: { key: string; x: number; w: number; now: number; rtl: boolean; id: number; el: HTMLElement } | null = null
 		let entered: { key: string; w?: number } | null = null, painting = 0, measuring = 0
+		// hovered, focused: the cells that may peek; more: the cell whose whole
+		// text the overlay (.more) shows.
+		let hovered: HTMLElement | null = null, focused: HTMLElement | null = null, more: HTMLElement | null = null, drawn = ''
+		const scrollers = () => [window, $('.grid')?.shadowRoot?.querySelector('.scroller')]
+		const shut = () => {
+			if (!more) return
+			more = null
+			const o = $('.more')
+			o?.matches(':popover-open') && o.hidePopover()
+			for (const s of scrollers()) s?.removeEventListener('scroll', shut, true)
+		}
+		cleanup(shut)
 		const orderOf = (o: Sort) => o.key + ' ' + o.dir
 		const keyAt = (i: number) => {
 			const [r, j] = shown[i - off] ?? []
@@ -419,6 +437,13 @@ rocket('sb-data-table', {
 			// Rows with a cell object take the second loop, whose cells cost more.
 			const fancy = shown.some(([r]) => cols.some((c) => isCell(r?.[c.key])))
 			const out = JSON.stringify(shown.map(([r], j) => ({ i: off + j, k: keyAt(off + j), c: cols.map((c) => (fancy ? rich : text)(r?.[c.key], nf)) })))
+			// Rows are reused by position: a peek belongs to the text they showed before.
+			if (out !== drawn) {
+				drawn = out
+				shut()
+				host.shadowRoot?.querySelectorAll('.cell[data-peek]').forEach((c) => c.removeAttribute('data-peek'))
+				requestAnimationFrame(() => (peekCell(hovered, null), peekCell(focused, null)))
+			}
 			if (fancy) ($$.rows = '[]'), ($$.rich = out)
 			else ($$.rich = '[]'), ($$.rows = out)
 			// Every key every time: a row's signal merges, so a missing key would keep its old value.
@@ -710,15 +735,34 @@ rocket('sb-data-table', {
 			const c = (evt!.target as Element).closest?.<HTMLElement>('[data-c]')
 			if (c) ($$.fr = +c.closest<HTMLElement>('[data-r]')!.dataset.r!), ($$.fc = +c.dataset.c!)
 			const was = focused
-			if ((focused = cellOf(evt!)) !== was) peekCell(focused, was)
+			if ((focused = cellOf(evt!)) !== was) peekCell(focused, was), focused && open(focused)
 			if ((evt!.target as Element).classList?.contains('grip') && cols[$$.fc]) entered = { key: cols[$$.fc].key, w: widths[cols[$$.fc].key] }
 		})
 		// Only a clipped cell gets data-peek, while it is hovered or focused.
-		let hovered: HTMLElement | null = null, focused: HTMLElement | null = null
 		const peekCell = (cell: HTMLElement | null, was: HTMLElement | null) => {
 			if (was && was !== hovered && was !== focused) was.removeAttribute('data-peek')
-			if (cell && !cell.hasAttribute('data-peek') && cell.scrollWidth > cell.clientWidth) cell.setAttribute('data-peek', '')
+			if (cell && cell !== more && !cell.hasAttribute('data-peek') && cell.scrollWidth > cell.clientWidth) cell.setAttribute('data-peek', '')
 		}
+		// A keyboard-focused cell whose one-line peek runs past the table's
+		// visible edge shows its text in the overlay instead (not on hover, so it
+		// never covers the row a pointer aims at; not with links, which a copy
+		// can't follow). A frame later, after the scroll that brought it in view.
+		const open = (cell: HTMLElement) =>
+			requestAnimationFrame(() => {
+				const o = $('.more'), g = $('.grid')
+				if (!o || !g || more || cell !== focused || !cell.hasAttribute('data-peek') || !cell.matches(':focus-visible') || cell.querySelector('a[href]')) return
+				const b = g.getBoundingClientRect(), r = cell.getBoundingClientRect()
+				if (r.left >= b.left - 1 && r.right <= b.right + 1) return
+				more = cell
+				cell.removeAttribute('data-peek')
+				o.firstElementChild!.textContent = cell.textContent
+				o.style.setProperty('--_w', b.width + 'px')
+				o.showPopover()
+				for (const s of scrollers()) s?.addEventListener('scroll', shut, true)
+				if (anchors) return
+				const c = cell.getBoundingClientRect(), h = o.offsetHeight, rtl = host.matches(':dir(rtl)')
+				Object.assign(o.style, { position: 'fixed', inset: 'auto', top: (c.bottom + h + 2 > innerHeight ? c.top - h - 2 : c.bottom + 2) + 'px', [rtl ? 'right' : 'left']: (rtl ? innerWidth - c.right : c.left) + 'px' })
+			})
 		const cellOf = (evt: Event) => (evt.target as Element).closest?.<HTMLElement>('.row .cell') ?? null
 		action('over', ({ evt }) => {
 			const was = hovered
@@ -732,6 +776,7 @@ rocket('sb-data-table', {
 			// A cell re-rendered away also "loses" focus, but that's not leaving
 			// (refocus picks it up): decide a frame later, when it is gone.
 			const t = evt!.target as Element
+			if (t === more) shut()
 			if (t === focused) peekCell((focused = null), t as HTMLElement)
 			requestAnimationFrame(() => t.isConnected && !$('.grid')?.contains(host.shadowRoot?.activeElement ?? null) && ($$.hasFocus = false))
 		})
@@ -863,6 +908,8 @@ rocket('sb-data-table', {
 			const last = cols.length - 1
 			const grip = target.closest<HTMLElement>('.grip')
 			if (grip) return gripKey(evt, grip)
+			// The first Escape closes the overlay, and only that: an sb-modal around the table gets the next.
+			if (more && evt.key === 'Escape' && !evt.defaultPrevented) return evt.preventDefault(), evt.stopPropagation(), shut()
 			// Alt+Arrow on a header: to its separator.
 			if (evt.altKey && (evt.key === 'ArrowRight' || evt.key === 'ArrowLeft') && target.closest('.head') && props.resizable && cols[$$.fc]?.rz) {
 				evt.preventDefault()
@@ -900,8 +947,11 @@ rocket('sb-data-table', {
 					return
 			}
 			evt.preventDefault()
-			$$.fr = r = Math.max(-1, Math.min(r, $$.n - 1))
-			$$.fc = Math.max(0, Math.min(c, last))
+			r = Math.max(-1, Math.min(r, $$.n - 1))
+			c = Math.max(0, Math.min(c, last))
+			if (r !== $$.fr || c !== $$.fc) shut()
+			$$.fr = r
+			$$.fc = c
 			if (r >= 0) $<VirtualScroll>('.grid')!.scrollToIndex?.(r, { block: 'nearest' })
 			refocus(true)
 		})
@@ -954,6 +1004,7 @@ rocket('sb-data-table', {
 			data-on:sb-window="@window()" data-on:keydown="@key()" data-on:focusin="@focusin()" data-on:focusout="@focusout()"
 			data-on:click="@click()" data-on:auxclick="@aux()" data-on:dblclick="@activate()"
 			data-on:pointerover="@over()" data-on:pointerleave="@leave()"></sb-virtual-scroll>
+		<div class="more" popover="manual" aria-hidden="true"><div class="panel" part="peek"></div></div>
 		<!-- The header and the rows are rendered here and handed to the list (onFirstRender): a list
 		     upgraded before this template is scoped would take their $$ bindings for its own. -->
 		<div hidden data-ref:parts>
@@ -976,7 +1027,7 @@ rocket('sb-data-table', {
 				</template>
 			</div>
 			${loop('rows', null)}
-			${loop('rich', html`<a class="text" data-attr="{href: v?.h || false, tabindex: v?.h ? '-1' : false, 'data-tone': v?.n || false}" data-attr:part="'text' + (v?.h ? ' link' : '') + (v?.n ? ' badge' : '')" data-text="v?.t"></a><span class="suffix" part="suffix" data-text="v?.s || ''"></span>`)}
+			${loop('rich', html`<a class="text" data-attr="{href: v?.h || false, title: v?.ti || false, tabindex: v?.h ? '-1' : false, 'data-tone': v?.n || false}" data-attr:part="'text' + (v?.h ? ' link' : '') + (v?.n ? ' badge' : '')" data-text="v?.t"></a><span class="suffix" part="suffix" data-text="v?.s || ''"></span>`)}
 		</div>
 	`
 	},
