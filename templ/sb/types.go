@@ -138,10 +138,11 @@ const (
 )
 
 // Cell is a sb-data-table value with more than a scalar: a row's value for
-// a key is a scalar (string, number, bool) or a Cell. Nothing is rendered
-// as HTML.
+// a key is a scalar (string, number, bool), a Cell or Cells. Nothing is
+// rendered as HTML.
 type Cell struct {
-	// Value is the sort key, and what is shown without Text.
+	// Value is the sort key, and what is shown without Text. With Items it
+	// is only the sort key (nil: the first item's).
 	Value  any    `json:"value"`
 	Text   string `json:"text,omitempty"`
 	Suffix string `json:"suffix,omitempty"`
@@ -161,9 +162,12 @@ type Cell struct {
 	Symbol string `json:"symbol,omitempty"`
 	// SymbolLabel names a meaningful icon for screen readers.
 	SymbolLabel string `json:"symbolLabel,omitempty"`
+	// Items are several values in one cell, each shown as a cell of its own;
+	// the other fields but Value are then ignored.
+	Items []Cell `json:"items,omitempty"`
 }
 
-// MarshalJSON writes the cell with its Href sanitized and its Symbol checked.
+// MarshalJSON writes the cell with its Href sanitized and its Symbol checked, and its items'.
 func (c Cell) MarshalJSON() ([]byte, error) {
 	type plain Cell
 	c.Href = sanitizeURL(c.Href)
@@ -181,6 +185,10 @@ func symbolID(s string) bool {
 	}
 	return s != ""
 }
+
+// Cells are several values in one sb-data-table cell, sorted by the first;
+// a Cell with Items sorts by its own Value.
+type Cells []Cell
 
 // SortDir is the direction of a TableSort.
 type SortDir string

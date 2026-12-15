@@ -46,6 +46,7 @@ var textFixtures = []struct {
 	{tag: "sb-code-editor", html: `<sb-code-editor value="x" diagnostics='[{"line":1,"col":1,"length":1,"message":"Fehler"}]'></sb-code-editor>`, want: []string{"Ü·PROBLEMLABEL 1 Fehler"}},
 	{tag: "sb-code-playground", html: `<sb-code-playground auto-run="false"></sb-code-playground>`, want: []string{"Ü·FILESLABEL", "Ü·RUNLABEL", "Ü·RUNHINT", "Ü·CONSOLELABEL"}},
 	{tag: "sb-data-table", html: `<sb-data-table column-picker resizable columns='[{"key":"n","label":"N"}]' rows='[{"id":1,"n":4242.5}]' total="1"></sb-data-table>`, want: []string{"4.242,5", "Ü·COLUMNSLABEL"}},
+	{tag: "sb-data-table", html: `<sb-data-table columns='[{"key":"p","label":"P"}]' rows='[{"id":1,"p":[{"value":"a","href":"/a"},{"value":"b","href":"/b"}]}]'></sb-data-table>`, want: []string{"Ü·LINKSHINT 2"}},
 	{tag: "sb-copy-button", html: `<sb-copy-button value="x"></sb-copy-button>`, want: []string{"Ü·LABEL"}},
 }
 

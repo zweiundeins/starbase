@@ -144,13 +144,13 @@ try {
 		const icons = $$(el, '.row .icon'), uses = icons.map((i) => i.querySelector('use'))
 		const SVG = 'http://www.w3.org/2000/svg'
 		check('the icon is SVG', [icons[0].namespaceURI, uses[0].namespaceURI], [SVG, SVG])
-		check('href only for a bare id', uses.map((u) => u.getAttribute('href')), ['#i-user', null, null, null, '#i-missing', null, null, null])
-		check('shown only with an href', icons.map((i) => getComputedStyle(i).display !== 'none'), [true, false, false, false, true, false, false, false])
+		check('an icon only for a bare id', uses.map((u) => u.getAttribute('href')), ['#i-user', '#i-missing'])
+		check('icons show', icons.map((i) => getComputedStyle(i).display !== 'none'), [true, true])
 		// The symbol's 16-unit square drawn in the 1em icon.
 		const em = parseFloat(getComputedStyle(icons[0]).fontSize)
 		const box = (u) => { const b = u.getBBox(); return [b.width, b.height].map((x) => Math.round((x * 16) / em)) }
 		check('the symbol resolves inside the shadow root', box(uses[0]), [16, 16])
-		check('a missing symbol draws nothing', box(uses[4]), [0, 0])
+		check('a missing symbol draws nothing', box(uses[1]), [0, 0])
 		check('the icon is 1em', [rect(icons[0]).width, rect(icons[0]).height], [em, em])
 		check('the label is in the text, only with an icon', $$(el, '.row a').map(texts), ['Person v0', 'v1', 'v2', 'v3', 'Person v4', 'v5', 'v6', 'no icon'])
 		const vh = $(el, '.row .vh')
@@ -186,7 +186,7 @@ try {
 			{ id: 1, name: 'b', v: { value: 'one', hue: 120, symbol: 'i-user', symbolLabel: 'Person' } },
 			{ id: 2, name: 'a', v: { text: 'two' } },
 		] }, { icons: sprite })
-		const dump = () => $$(el, '.row').map((r) => { const a = r.querySelector('[data-c="1"] a'); return [texts(a), a.getAttribute('data-hue') || '', a.querySelector('use').getAttribute('href') || ''].join('|') })
+		const dump = () => $$(el, '.row').map((r) => { const a = r.querySelector('[data-c="1"] a'); return [texts(a), a.getAttribute('data-hue') || '', a.querySelector('use')?.getAttribute('href') || ''].join('|') })
 		check('leak: before', dump(), ['Person one|120|#i-user', 'two||'])
 		$(el, '.th button').click()
 		await settle(250)

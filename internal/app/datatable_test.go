@@ -153,7 +153,7 @@ check(async () => {
 	click('click', 2)
 	click('dblclick', 2)
 	await settle()
-	const detail = { key: 'io', column: 'name', value: 'Io', href: resolved('#moon-io'), cancelable: true }
+	const detail = { key: 'io', column: 'name', value: 'Io', index: 0, href: resolved('#moon-io'), cancelable: true }
 	row('a click emits sb-cell-activate once per click', got, [detail, detail])
 	row('a link click does not select', el.selected, [])
 	row('a double click on a link is no row activation', acts, [])
@@ -197,8 +197,11 @@ check(async () => {
 	row('plain cells: text only', bare(), true)
 	el.setAttribute('rows', JSON.stringify([plain[0], { id: 2, a: 'y', b: { value: 3, suffix: 'x' } }]))
 	await settle()
-	row('one cell object: the rich loop', loops(el), [0, 2])
+	row('one cell object: the drawn loop', loops(el), [0, 2])
 	row('rich cells: text and suffix', $$(el, '.row .cell').map((c) => c.querySelector('.text').textContent + '|' + c.querySelector('.suffix').textContent), ['x|', '⁨2⁩|', 'y|', '⁨3⁩|x'])
+	el.setAttribute('rows', JSON.stringify([plain[0], { id: 2, a: ['y', 'z'], b: 3 }]))
+	await settle()
+	row('one list: the drawn loop', loops(el), [0, 2])
 	el.setAttribute('rows', JSON.stringify(plain))
 	await settle()
 	row('back to plain', loops(el), [2, 0])
