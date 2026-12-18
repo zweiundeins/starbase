@@ -183,6 +183,13 @@ try {
 	check('new notes reach the inputs', q(el, '.note input').map((n) => n.value), ['m0', 'm1', 'm2'])
 	check('and the reads', texts(el, '.note span'), ['m0/0', 'm1/1', 'm2/2'])
 
+	// A copy made by component code carries the rewritten attributes but not the row keys.
+	const copy = q(el, '.name')[0].cloneNode(true)
+	copy.classList.replace('name', 'copy')
+	el.shadowRoot.append(copy)
+	await settle()
+	check('a cloneNode() copy of a row element binds', q(el, '.copy').length, 1)
+
 	check('no errors', errors, [])
 } catch (e) {
 	rows.push({ step: 'run', error: String(e?.stack || e) })
