@@ -6,9 +6,9 @@ package sb
 
 const (
 	release           = "0.13.0"
-	datastarPath      = "/c/datastar@950ed4009101/datastar-rocket.js"
-	datastarIntegrity = "sha384-fMTpnglbw+FKYAkYND3stANG0Ei4XeMNz2i/q7keMyz+Ivj6rcbYu7cJbOyopQLR"
-	snapshot          = "6f504cd0fcd0"
+	datastarPath      = "/c/datastar@b473ce7d15ad/datastar-rocket.js"
+	datastarIntegrity = "sha384-V6cHrWZBBSlDKf0A/ZfZi0XME/ufBUpyf5ncNJjuQNs8veeDUeTg1fRWFc45YgVK"
+	snapshot          = "d806173323b0"
 	snapshotIntegrity = "sha384-7I7pz53qpzII9o8WGKBmUPlxH8AoI4J5aztGV+TJV8+lj0306BNP9rWTlzVZQ3dq"
 )
 

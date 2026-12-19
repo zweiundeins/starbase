@@ -91,7 +91,7 @@ try {
 				</div>
 			</template>
 			<template data-for="n, k in JSON.parse($$notes || '[]')">
-				<p class="note"><input data-bind:n><span data-text="n + '/' + k"></span></p>
+				<p class="note"><input data-bind:n><span data-text="n + '/' + k" data-on:click="n = n + '!'"></span></p>
 			</template>
 		` + "`" + `,
 	})
@@ -182,13 +182,16 @@ try {
 	await settle()
 	check('new notes reach the inputs', q(el, '.note input').map((n) => n.value), ['m0', 'm1', 'm2'])
 	check('and the reads', texts(el, '.note span'), ['m0/0', 'm1/1', 'm2/2'])
+	q(el, '.note span')[2].click()
+	await settle()
+	check('an expression assigns to a loop alias', texts(el, '.note span'), ['m0/0', 'm1/1', 'm2!/2'])
 
 	// A copy made by component code carries the rewritten attributes but not the row keys.
 	const copy = q(el, '.name')[0].cloneNode(true)
 	copy.classList.replace('name', 'copy')
 	el.shadowRoot.append(copy)
 	await settle()
-	check('a cloneNode() copy of a row element binds', q(el, '.copy').length, 1)
+	check('a cloneNode() copy of a row element reads its row', texts(el, '.copy'), [texts(el, '.name')[0]])
 
 	check('no errors', errors, [])
 } catch (e) {

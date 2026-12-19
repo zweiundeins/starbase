@@ -5,6 +5,7 @@ export type TaggedLiteralScope = {
     rowKeys?: Record<string, [string, string]>;
 };
 export declare const rocketRowKeysProp = "__rocketFor";
+export declare const rocketRowKeysAttr = "rocket-for";
 export type TaggedLiteral = (strings: TemplateStringsArray, ...values: unknown[]) => DocumentFragment;
 export declare const appendComposedTemplateValue: (fragment: DocumentFragment, value: unknown) => void;
 export declare function hypertext(render: (string: string) => ParentNode, postprocess: (root: ParentNode) => DocumentFragment): ({ raw: strings }: TemplateStringsArray, ...values: unknown[]) => DocumentFragment;

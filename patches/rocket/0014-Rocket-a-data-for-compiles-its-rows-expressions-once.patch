@@ -1,4 +1,4 @@
-From e48d5b7f4bb6d488dc84572c20f670fdbec076fc Mon Sep 17 00:00:00 2001
+From f7e3d91a7b7008d7e96f1227098339fcdf1f6381 Mon Sep 17 00:00:00 2001
 From: Michael Bolli <michael@zweiundeins.gmbh>
 Date: Tue, 15 Dec 2026 11:13:30 +0000
 Subject: [PATCH] Rocket: a data-for compiles its rows' expressions once, not
@@ -23,10 +23,10 @@ texts.
 100 rows x 8 cells with 4 binding attributes, headless Chromium:
 2,600 compiles before, 5 after; 500 rows: 13,000 before, 5 after.
 ---
- library/src/engine/csp.ts      | 34 +++++++++++++++++---------
- library/src/rocket/for.ts      | 44 ++++++++++++++++++++++------------
- library/src/rocket/template.ts |  9 ++++++-
- 3 files changed, 60 insertions(+), 27 deletions(-)
+ library/src/engine/csp.ts      | 34 ++++++++++++++++---------
+ library/src/rocket/for.ts      | 45 ++++++++++++++++++++++------------
+ library/src/rocket/template.ts | 14 ++++++++++-
+ 3 files changed, 66 insertions(+), 27 deletions(-)
 
 diff --git a/library/src/engine/csp.ts b/library/src/engine/csp.ts
 index 87010760..7db8c353 100644
@@ -83,32 +83,33 @@ index 87010760..7db8c353 100644
    compiledExpressions.set(source, compiled)
    return compiled
 diff --git a/library/src/rocket/for.ts b/library/src/rocket/for.ts
-index 7a4ac5e3..03690bbb 100644
+index 7a4ac5e3..e400c4b9 100644
 --- a/library/src/rocket/for.ts
 +++ b/library/src/rocket/for.ts
-@@ -1,7 +1,11 @@
+@@ -1,7 +1,12 @@
  import { genRx } from '@engine'
  import { createError } from '@engine/errors'
  import { effect, mergePaths, startPeeking, stopPeeking } from '@engine/signals'
 -import { rewriteDataAttributes, type TaggedLiteralScope } from './template'
 +import {
 +  rewriteDataAttributes,
++  rocketRowKeysAttr,
 +  rocketRowKeysProp,
 +  type TaggedLiteralScope,
 +} from './template'
  
  type ForRow = {
    start: Comment
-@@ -63,6 +67,18 @@ export const initRocketFors = (
+@@ -63,6 +68,18 @@ export const initRocketFors = (
      template.parentNode!.insertBefore(start, template.nextSibling)
      start.parentNode!.insertBefore(end, start.nextSibling)
      const rows: ForRow[] = []
 +    // Row paths are `<base>._for.<controller>.row<i>`; the expressions take both keys from `el`,
-+    // so every row, and every copy of a nested loop, shares one expression text. An element
-+    // without the keys (a cloneNode() copy) reads undefined, like a removed row.
++    // so every row, and every copy of a nested loop, shares one expression text. A cloneNode()
++    // copy has no property but keeps the attribute.
 +    const rowSignal = (alias: string) => {
-+      const k = `el.${rocketRowKeysProp}`
-+      return `(${k}?.${alias} && $.${scope.signalPathBase}._for[${k}.${alias}[0]][${k}.${alias}[1]].${alias})`
++      const k = `(el.${rocketRowKeysProp} ??= JSON.parse(el.getAttribute('${rocketRowKeysAttr}'))).${alias}`
++      return `$.${scope.signalPathBase}._for[${k}[0]][${k}[1]].${alias}`
 +    }
 +    const rowSignals = {
 +      ...scope.rowSignals,
@@ -118,7 +119,7 @@ index 7a4ac5e3..03690bbb 100644
      const stop = effect(() => {
        const next = rx(template)
        const items =
-@@ -130,15 +146,18 @@ export const initRocketFors = (
+@@ -130,15 +147,18 @@ export const initRocketFors = (
            startPeeking()
            try {
              const fragment = document.importNode(template.content, true)
@@ -145,7 +146,7 @@ index 7a4ac5e3..03690bbb 100644
              const rowStart = document.createComment('rocket-for:row:start')
              const rowEnd = document.createComment('rocket-for:row:end')
              const nodes = [...fragment.childNodes]
-@@ -153,12 +172,7 @@ export const initRocketFors = (
+@@ -153,12 +173,7 @@ export const initRocketFors = (
              }
              for (const node of nodes) {
                if (node instanceof Element) {
@@ -160,10 +161,10 @@ index 7a4ac5e3..03690bbb 100644
              }
            } finally {
 diff --git a/library/src/rocket/template.ts b/library/src/rocket/template.ts
-index 3a96b2d8..5990e95c 100644
+index 3a96b2d8..905e211d 100644
 --- a/library/src/rocket/template.ts
 +++ b/library/src/rocket/template.ts
-@@ -8,8 +8,14 @@ import { aliasify, modifyCasing, unaliasify } from '@utils/text'
+@@ -8,8 +8,15 @@ import { aliasify, modifyCasing, unaliasify } from '@utils/text'
  export type TaggedLiteralScope = {
    signalPathBase: string
    localSignals?: Record<string, string>
@@ -174,11 +175,12 @@ index 3a96b2d8..5990e95c 100644
  }
  
 +export const rocketRowKeysProp = '__rocketFor'
++export const rocketRowKeysAttr = 'rocket-for'
 +
  export type TaggedLiteral = (
    strings: TemplateStringsArray,
    ...values: unknown[]
-@@ -469,7 +475,7 @@ const rewriteDatastarExpression = (
+@@ -469,7 +476,7 @@ const rewriteDatastarExpression = (
            ? match
            : `@${rocketDispatchActionName}(${JSON.stringify(action)},`
        }
@@ -187,11 +189,16 @@ index 3a96b2d8..5990e95c 100644
      },
    )
  }
-@@ -502,6 +508,7 @@ export const rewriteDataAttributes = (
+@@ -501,7 +508,12 @@ export const rewriteDataAttributes = (
+     root instanceof Element
        ? [root, ...root.querySelectorAll('*')]
        : [...root.children, ...root.querySelectorAll('*')]
++  const rowKeys = scope.rowKeys && JSON.stringify(scope.rowKeys)
    for (const node of nodes) {
-+    if (scope.rowKeys) (node as any)[rocketRowKeysProp] = scope.rowKeys
++    if (rowKeys) {
++      ;(node as any)[rocketRowKeysProp] = scope.rowKeys
++      node.setAttribute(rocketRowKeysAttr, rowKeys)
++    }
      for (const attr of [...node.attributes]) {
        if (!attr.name.startsWith('data-')) continue
        const attrBody = unaliasify(attr.name.slice(5))

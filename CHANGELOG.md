@@ -10,7 +10,7 @@ All notable changes to this project are documented here. The format follows
 
 #### Components
 
-- **Rocket lists compile their rows' Datastar expressions once instead of once per row.** A `data-for` wrote each row's own signal path into its rows' expressions, so every row had texts of its own and Datastar compiled each again. With `patches/rocket/0014` a row reads its path from keys on its elements, and Datastar compiles each text once: in headless Chromium an `sb-tree` with 300 items renders in about 140 ms instead of 220 (27 compiles instead of 8,103), and an opened `sb-select` with 500 options in about 90 ms instead of 290 (34 instead of 3,532). Pages and pinned install snippets load the new build (`/c/datastar@950ed4009101/`); on the official release the components work as before, only slower on long lists.
+- **Rocket lists compile their rows' Datastar expressions once instead of once per row.** A `data-for` wrote each row's own signal path into its rows' expressions, so every row had texts of its own and Datastar compiled each again. With `patches/rocket/0014` a row reads its path from keys on its elements, and Datastar compiles each text once: in headless Chromium an `sb-tree` with 300 items renders in about 140 ms instead of 220 (27 compiles instead of 8,103), and an opened `sb-select` with 500 options in about 90 ms instead of 290 (34 instead of 3,532). Pages and pinned install snippets load the new build (`/c/datastar@b473ce7d15ad/`); on the official release the components work as before, only slower on long lists.
 
 #### Site and server
 
