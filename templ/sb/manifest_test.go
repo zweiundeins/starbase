@@ -77,6 +77,7 @@ var integers = map[string]bool{
 	"sb-checkbox.rev": true, "sb-checkbox-group.rev": true, "sb-code-editor.rev": true, "sb-data-table.rev": true, "sb-date-picker.rev": true,
 	"sb-dropdown.rev": true, "sb-radio-group.rev": true, "sb-range.rev": true, "sb-rating.rev": true, "sb-select.rev": true,
 	"sb-slider.rev": true, "sb-tabs.rev": true, "sb-toggle.rev": true, "sb-tree.rev": true,
+	"sb-upload.chunk-size": true, "sb-upload.max-files": true, "sb-upload.max-size": true, "sb-upload.parallel": true, "sb-upload.shrink": true, "sb-upload.rev": true,
 }
 
 // stringLists are the string props that hold a list: ids or heading levels

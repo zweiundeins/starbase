@@ -87,8 +87,7 @@ const styles = /* css */ `
 	--_brand: var(--sb-brand, #8C6BFF);
 	--_brand-light: var(--sb-brand-light, #B09AFF);
 	--_brand-subtle: var(--sb-brand-subtle, rgb(140 107 255 / 0.14));
-	--_success: var(--sb-success, #3DDC97);
-	--_danger: var(--sb-danger, #FF5D73);
+	--_danger: var(--sb-danger, #F2777A);
 	--_radius: var(--sb-control-radius, 6px);
 	display: block;
 	inline-size: 100%;
@@ -168,7 +167,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square;
 .name { overflow: hidden; color: inherit; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .meta { color: var(--_muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 .file[data-phase="failed"] .meta { color: var(--_danger); }
-.bar { block-size: 4px; margin-block-start: 0.2rem; overflow: hidden; background: var(--_bg); border-radius: calc(2px * (1 - var(--_notch))); }
+.bar { block-size: 4px; margin-block-start: 0.2rem; overflow: hidden; background: var(--_border); border-radius: calc(2px * (1 - var(--_notch))); }
 .fill { block-size: 100%; background: var(--_brand); transform-origin: 0 50%; transition: transform 200ms steps(calc(4 + 996 * (1 - var(--_notch)))); }
 .fill:dir(rtl) { transform-origin: 100% 50%; }
 .file[data-phase="paused"] .fill { background: var(--_muted); }
@@ -189,15 +188,14 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square;
 .move { cursor: grab; touch-action: none; }
 .move svg { stroke-width: 3; }
 .grid .files { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); }
-.grid .file { grid-template-columns: minmax(0, 1fr) auto; align-content: start; }
+.grid .file { grid-template-columns: minmax(0, 1fr) auto; align-content: start; align-items: start; gap: 0.5rem 0.25rem; }
 .grid .art { grid-column: 1 / -1; inline-size: 100%; }
-.grid .acts { grid-column: 1 / -1; justify-content: end; }
 .single:has(.file) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .single > .label, .single > .errors { grid-column: 1 / -1; }
 .single .files { order: -1; }
 .single > .label { order: -2; }
 .single .art { inline-size: 6rem; }
-.single:has(.file) .zone { min-block-size: 0; padding: 0.5rem; }
+.single:has(.file) .zone { min-block-size: 0; padding: 0; border-color: transparent; background: none; }
 .single:has(.file) :is(.prompt, .hint) { display: none; }
 @container sb-upload (inline-size < 24rem) {
 	.single:has(.file) { grid-template-columns: minmax(0, 1fr); }
@@ -236,8 +234,8 @@ rocket('sb-upload', {
 		name: string.trim.docs({ description: 'Name reported in the events and submitted with a form, once per stored file, with its id.' }),
 		rev: number.docs({ description: 'Revision of the server\'s list, for commands: a new rev makes value win even when it is unchanged, so a refused removal or move reverts.' }),
 		pending: bool.docs({ description: 'The page\'s word that a command is on its way: :state(pending) and aria-busy while present.' }),
-		promptLabel: string.default('Drop files here').docs({ description: 'The drop zone\'s text.' }),
-		browseLabel: string.default('Choose files').docs({ description: 'The button that opens the file dialog.' }),
+		promptLabel: string.default('Drop a file here|Drop files here').docs({ description: 'The drop zone\'s text. Text before a | is for a component that takes one file.' }),
+		browseLabel: string.default('Choose a file|Choose files').docs({ description: 'The button that opens the file dialog. Text before a | is for a component that takes one file.' }),
 		folderLabel: string.default('Choose a folder').docs({ description: 'folders: the button that picks one.' }),
 		cameraLabel: string.default('Take a photo').docs({ description: 'camera: the button that opens it.' }),
 		filesLabel: string.default('Files').docs({ description: 'Accessible name of the file list.' }),
@@ -703,7 +701,11 @@ rocket('sb-upload', {
 
 		// --- props into the template's signals
 		const take = () => {
-			for (const k of ['label', 'hint', 'view', 'disabled', 'folders', 'camera', 'promptLabel', 'browseLabel', 'folderLabel', 'cameraLabel', 'filesLabel'] as const) $$[k] = props[k]
+			for (const k of ['label', 'hint', 'view', 'disabled', 'folders', 'camera', 'folderLabel', 'cameraLabel', 'filesLabel'] as const) $$[k] = props[k]
+			for (const k of ['promptLabel', 'browseLabel'] as const) {
+				const [a, b] = props[k].split('|')
+				$$[k] = many() ? b ?? a : a
+			}
 		}
 		$$.over = false
 		$$.said = ''
@@ -717,7 +719,8 @@ rocket('sb-upload', {
 			next()
 			void dress()
 		}))
-		overrideProp('value', () => settled().map((e) => e.stored), () => {})
+		// What is stored now: the server's own objects, then the files it doesn't list yet.
+		overrideProp('value', () => peek(() => settled().map((e) => (props.value as { id: unknown }[]).find?.((f) => String(f?.id) === e.stored) ?? { id: e.stored, name: e.name, size: e.size, type: e.type })), () => {})
 
 		begin.set(host, () => peek(() => {
 			ready = true

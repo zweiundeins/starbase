@@ -7,7 +7,7 @@ author: zweiundeins
 tags: [upload, file, drop, tus, image, form]
 since: 2026-12-21
 preview: |
-  <sb-upload prompt-label="Drop cargo here" endpoint="/demo/upload" chunk-size="262144" max-size="16777216" multiple style="inline-size: 17rem"></sb-upload>
+  <sb-upload prompt-label="Drop cargo here" endpoint="/demo/upload" chunk-size="262144" max-size="16000000" multiple style="inline-size: 17rem"></sb-upload>
 usage: |
   <sb-upload endpoint="/files" name="files" label="Attachments" multiple></sb-upload>
 playground:
@@ -15,12 +15,12 @@ playground:
     chunkSize: {min: 0, max: 524288, step: 65536}
     parallel: {min: 1, max: 10}
     maxFiles: {min: 0, max: 20}
-    maxSize: {min: 0, max: 16777216, step: 1048576}
+    maxSize: {min: 0, max: 16000000, step: 1000000}
     shrink: {min: 0, max: 4000, step: 100}
   values:
     endpoint: /demo/upload
     chunkSize: 262144
-    maxSize: 16777216
+    maxSize: 16000000
     multiple: true
 ---
 
@@ -33,7 +33,7 @@ The requests follow [tus 1.0](https://tus.io), an open protocol with servers for
 ### Several files
 
 ```html preview
-<sb-upload endpoint="/demo/upload" chunk-size="262144" max-size="16777216" max-files="8" label="Flight documents" hint="Up to 8 files, 16 MB each" multiple folders style="max-inline-size: 30rem"></sb-upload>
+<sb-upload endpoint="/demo/upload" chunk-size="262144" max-size="16000000" max-files="8" label="Flight documents" hint="Up to 8 files, 16 MB each" multiple folders style="max-inline-size: 30rem"></sb-upload>
 ```
 
 ### Photos
@@ -49,7 +49,7 @@ The requests follow [tus 1.0](https://tus.io), an open protocol with servers for
 `view="single"` holds one file; a new one replaces it.
 
 ```html preview
-<sb-upload view="single" endpoint="/demo/upload" chunk-size="262144" max-size="16777216" accept="image/*" label="Mission patch" style="max-inline-size: 26rem"></sb-upload>
+<sb-upload view="single" endpoint="/demo/upload" chunk-size="262144" max-size="16000000" accept="image/*" label="Mission patch" style="max-inline-size: 26rem"></sb-upload>
 ```
 
 ### Files the server has
@@ -58,7 +58,7 @@ The requests follow [tus 1.0](https://tus.io), an open protocol with servers for
 
 ```html preview
 <div data-signals:_docs="[{id: 'a1', name: 'Star chart.pdf', size: 2480000}, {id: 'b2', name: 'Crew list.csv', size: 18400}, {id: 'c3', name: 'Reactor log.txt', size: 734000}]">
-  <sb-upload endpoint="/demo/upload" chunk-size="262144" max-size="16777216" label="Mission files" multiple reorder style="max-inline-size: 30rem"
+  <sb-upload endpoint="/demo/upload" chunk-size="262144" max-size="16000000" label="Mission files" multiple reorder style="max-inline-size: 30rem"
     data-attr:value="JSON.stringify($_docs)" data-preserve-attr="value"
     data-on:sb-upload="$_docs = [...$_docs, {id: evt.detail.id, name: evt.detail.file.name, size: evt.detail.file.size}]"
     data-on:sb-remove="$_docs = $_docs.filter((d) => d.id !== evt.detail.id)"
@@ -179,7 +179,7 @@ Inside a `<form>`, `sb-upload` submits the id of every stored file under its `na
 
 ## Text and language
 
-Every text is a prop with an English default. `{file}`, `{percent}`, `{size}`, `{max}`, `{position}` and `{total}` stand for the values it fills in; numbers and sizes follow the element's `lang`.
+Every text is a prop with an English default. `prompt-label` and `browse-label` hold two texts with a `|` between them, for one file and for several. `{file}`, `{percent}`, `{size}`, `{max}`, `{position}` and `{total}` stand for the values it fills in; numbers and sizes follow the element's `lang`.
 
 - `label`: no default. Without it, the host's `aria-label` names the group.
 - `hint`: no default.
@@ -188,6 +188,24 @@ Every text is a prop with an English default. `{file}`, `{percent}`, `{size}`, `
 - Names of the buttons and the list: `pause-label`, `resume-label`, `retry-label`, `remove-label`, `move-label`, `files-label`.
 - Announcements: `done-label`, `moved-label`.
 - Refused files: `type-label`, `size-label`, `count-label`.
+
+## Styling
+
+Style it from your page's CSS, without changing the component or importing anything into it. Custom properties, inherited properties and `::part()` all reach into its shadow root.
+
+- **Size:** it fills the width it is given; set `max-inline-size` on the element to cap it. The cards of `view="grid"` are at least `9.5rem` wide.
+- **Fonts:** all text uses your page's font.
+- **Colours:** the drop zone is `--sb-control-bg` with a `--sb-control-border` edge (`--sb-control-border-hover` under the pointer), and `--sb-brand-light` on `--sb-brand-subtle` while files are over it. The files are `--sb-surface-card`, their progress `--sb-brand`, a failed one `--sb-danger`. Text is `--sb-text-1`, `--sb-text-2` and `--sb-text-muted`, corners follow `--sb-control-radius`, and `--sb-notch: 0` makes the progress glide instead of stepping.
+- **Parts:** `base`, `label`, `zone`, `prompt`, `button`, `hint`, `errors`, `files`, and in each `file` the `art`, `thumb`, `text`, `name`, `meta`, `bar`, `fill` and `action`. Your page's `::part()` rules win over the component's own, without `!important`.
+- **States:** `:state(uploading)`, `:state(pending)` and `:state(disabled)`.
+
+```html preview
+<style>
+  .my-upload { max-inline-size: 26rem; --sb-brand: #F97316; --sb-brand-light: #FDBA74; --sb-control-radius: 14px; --sb-notch: 0; }
+  .my-upload::part(zone) { min-block-size: 11rem; }
+</style>
+<sb-upload class="my-upload" endpoint="/demo/upload" chunk-size="262144" max-size="16000000" multiple></sb-upload>
+```
 
 ## Accessibility
 

@@ -16,8 +16,8 @@ import (
 // the bytes it receives and throws them away. An upload is its size and
 // offset, in memory; after a restart the client gets 404 and starts again.
 const (
-	demoUploadMax   = 16 << 20  // bytes per file
-	demoUploadChunk = 512 << 10 // bytes per request (sameOrigin caps the body)
+	demoUploadMax   = 16_000_000 // bytes per file
+	demoUploadChunk = 512 << 10  // bytes per request (sameOrigin caps the body)
 	demoUploadTTL   = time.Hour
 	demoUploads     = 2000 // under way at once, for all visitors
 )

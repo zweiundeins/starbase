@@ -5393,18 +5393,18 @@
         "name": "promptLabel",
         "attribute": "prompt-label",
         "type": "string",
-        "default": "Drop files here",
+        "default": "Drop a file here|Drop files here",
         "docs": {
-          "description": "The drop zone's text."
+          "description": "The drop zone's text. Text before a | is for a component that takes one file."
         }
       },
       {
         "name": "browseLabel",
         "attribute": "browse-label",
         "type": "string",
-        "default": "Choose files",
+        "default": "Choose a file|Choose files",
         "docs": {
-          "description": "The button that opens the file dialog."
+          "description": "The button that opens the file dialog. Text before a | is for a component that takes one file."
         }
       },
       {

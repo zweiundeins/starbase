@@ -4557,11 +4557,11 @@ func Upload(p UploadProps) templ.Component {
 		e.str("hint", p.Hint)
 		e.str("accept", p.Accept)
 		e.bool("multiple", p.Multiple)
-		e.num("max-files", p.MaxFiles)
-		e.num("max-size", p.MaxSize)
-		e.numPtr("chunk-size", p.ChunkSize)
-		e.numPtr("parallel", p.Parallel)
-		e.num("shrink", p.Shrink)
+		e.int("max-files", p.MaxFiles)
+		e.int("max-size", p.MaxSize)
+		e.intPtr("chunk-size", p.ChunkSize)
+		e.intPtr("parallel", p.Parallel)
+		e.int("shrink", p.Shrink)
 		e.json("headers", p.Headers, p.Headers == nil)
 		e.bool("manual", p.Manual)
 		e.bool("folders", p.Folders)
@@ -4570,7 +4570,7 @@ func Upload(p UploadProps) templ.Component {
 		e.bool("reorder", p.Reorder)
 		e.bool("disabled", p.Disabled)
 		e.str("name", p.Name)
-		e.num("rev", p.Rev)
+		e.intPtr("rev", p.Rev)
 		e.bool("pending", p.Pending)
 		e.str("prompt-label", p.PromptLabel)
 		e.str("browse-label", p.BrowseLabel)
@@ -4642,25 +4642,25 @@ type UploadProps struct {
 
 	// Most files in the list, stored ones included. 0: no limit. Attribute
 	// max-files; 0 (the default) leaves it out.
-	MaxFiles float64
+	MaxFiles int
 
 	// Largest file in bytes, after shrinking. 0: no limit. Attribute max-size;
 	// 0 (the default) leaves it out.
-	MaxSize float64
+	MaxSize int
 
 	// Bytes per request. A lost connection repeats at most one chunk. 0: the
 	// whole file in one request. Attribute chunk-size; nil leaves it out (the
 	// default is 5242880).
-	ChunkSize *float64
+	ChunkSize *int
 
 	// Files uploading at the same time. Attribute parallel; nil leaves it out
 	// (the default is 3).
-	Parallel *float64
+	Parallel *int
 
 	// Re-encode JPEG, PNG and WebP images in the browser, at most this many
 	// pixels a side. It also removes the place and camera data. 0: send the
 	// original. Attribute shrink; 0 (the default) leaves it out.
-	Shrink float64
+	Shrink int
 
 	// Extra request headers, e.g. a CSRF token: {"X-CSRF-Token": "…"}.
 	// Attribute headers, as JSON; nil leaves it out.
@@ -4693,19 +4693,21 @@ type UploadProps struct {
 
 	// Revision of the server's list, for commands: a new rev makes value win
 	// even when it is unchanged, so a refused removal or move reverts.
-	// Attribute rev; 0 (the default) leaves it out.
-	Rev float64
+	// Attribute rev; nil leaves it out, Int(0) writes 0.
+	Rev *int
 
 	// The page's word that a command is on its way: :state(pending) and
 	// aria-busy while present. Attribute pending, by presence.
 	Pending bool
 
-	// The drop zone's text. Attribute prompt-label; empty leaves it out, for
-	// the default "Drop files here".
+	// The drop zone's text. Text before a | is for a component that takes one
+	// file. Attribute prompt-label; empty leaves it out, for the default "Drop
+	// a file here|Drop files here".
 	PromptLabel string
 
-	// The button that opens the file dialog. Attribute browse-label; empty
-	// leaves it out, for the default "Choose files".
+	// The button that opens the file dialog. Text before a | is for a
+	// component that takes one file. Attribute browse-label; empty leaves it
+	// out, for the default "Choose a file|Choose files".
 	BrowseLabel string
 
 	// folders: the button that picks one. Attribute folder-label; empty leaves
