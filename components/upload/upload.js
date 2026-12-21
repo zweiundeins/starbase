@@ -22,7 +22,6 @@ catch { } };
 // Loaded when the first file arrives: a page that only shows files never does.
 let engine;
 const load = () => (engine ??= import('./engine.js').catch((e) => ((engine = undefined), Promise.reject(e))));
-const effects = {};
 const parse = (v) => (Array.isArray(v) ? v : []).filter((f) => f && f.id != null).map((f) => ({ id: String(f.id), name: String(f.name ?? f.id), size: Number(f.size) || 0, type: String(f.type ?? ''), href: String(f.href ?? ''), thumb: String(f.thumb ?? '') }));
 const make = (tag, cls, attrs = {}) => {
     const el = document.createElement(tag);
@@ -262,7 +261,6 @@ rocket('sb-upload', {
         let ready = false;
         let seq = 0;
         let fx = null;
-        const calm = matchMedia('(prefers-reduced-motion: reduce)');
         // --- the tiles, drawn here: data-for reuses rows by position, and a tile
         // holds a canvas, the focus and an effect's marks that belong to its file.
         const act = (kind, d) => {
@@ -691,44 +689,23 @@ rocket('sb-upload', {
                 announce(e);
         });
         // --- the effect
-        const probe = document.createElement('canvas');
-        probe.width = probe.height = 1;
-        const pen = probe.getContext('2d', { willReadFrequently: true });
         let which = '';
         const dress = async () => {
-            const want = props.effect;
+            const want = props.effect + '|' + props.view;
             if (want === which || !ready)
                 return;
             which = want;
             fx?.destroy();
             fx = null;
-            $('.fx').textContent = '';
-            $('.layer').replaceChildren();
-            const mod = await effects[want]?.().catch(() => null);
-            if (!mod || which !== want || !host.isConnected)
+            if (!props.effect)
                 return;
-            $('.fx').textContent = mod.css;
-            const stage = {
-                host, view: props.view, zone: $('.zone'), layer: $('.layer'),
-                reduced: () => calm.matches,
-                notch: () => Number(getComputedStyle(host).getPropertyValue('--sb-notch') || 1),
-                color: (token, fallback) => {
-                    pen.fillStyle = fallback;
-                    pen.fillStyle = getComputedStyle(host).getPropertyValue(token).trim() || fallback;
-                    pen.clearRect(0, 0, 1, 1);
-                    pen.fillRect(0, 0, 1, 1);
-                    const [r, g, b] = pen.getImageData(0, 0, 1, 1).data;
-                    return `rgb(${r}, ${g}, ${b})`;
-                },
-            };
-            fx = mod.create(stage);
+            const on = await import('./effects/index.js').then((m) => m.start(props.effect, host, props.view, () => which === want && host.isConnected)).catch(() => null);
+            if (!on)
+                return;
+            fx = on;
             for (const e of list)
-                fx.add?.(e, null);
+                fx?.add?.(e, null);
         };
-        const refresh = () => fx?.refresh?.();
-        const ro = new ResizeObserver(refresh);
-        const themes = new MutationObserver(refresh);
-        calm.addEventListener('change', refresh);
         // --- props into the template's signals
         const take = () => {
             for (const k of ['label', 'hint', 'view', 'disabled', 'folders', 'camera', 'folderLabel', 'cameraLabel', 'filesLabel'])
@@ -756,8 +733,6 @@ rocket('sb-upload', {
         begin.set(host, () => peek(() => {
             ready = true;
             adopt();
-            ro.observe($('.base'));
-            themes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-sb-theme', 'data-sb-style', 'class', 'style'] });
             void dress();
         }));
         // --- the form it sits in, until Rocket can declare form association
@@ -779,9 +754,6 @@ rocket('sb-upload', {
                 e.run++, e.up?.stop(), e.bitmap?.close();
             fx?.destroy();
             mo.disconnect();
-            ro.disconnect();
-            themes.disconnect();
-            calm.removeEventListener('change', refresh);
             removeEventListener('paste', paste);
             top.removeEventListener('formdata', onData);
             top.removeEventListener('reset', onReset);

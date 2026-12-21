@@ -1,5 +1,5 @@
 import { rocket, startPeeking, stopPeeking } from 'datastar'
-import type { Effect, EffectModule, Item, Phase, Point, Stage } from './effects/effect.ts'
+import type { Effect, Item, Phase, Point } from './effects/effect.ts'
 import type { Source, Upload } from './engine.ts'
 
 const peek = <T>(fn: () => T): T => {
@@ -24,8 +24,6 @@ const locale = (tag?: string) => { try { return Intl.getCanonicalLocales(tag?.re
 // Loaded when the first file arrives: a page that only shows files never does.
 let engine: Promise<typeof import('./engine.ts')> | undefined
 const load = () => (engine ??= import('./engine.ts').catch((e) => ((engine = undefined), Promise.reject(e))))
-
-const effects: Record<string, () => Promise<EffectModule>> = {}
 
 // A stored file, as the server renders it in value.
 type Stored = { id: string; name: string; size: number; type: string; href: string; thumb: string }
@@ -287,7 +285,6 @@ rocket('sb-upload', {
 		let ready = false
 		let seq = 0
 		let fx: Effect | null = null
-		const calm = matchMedia('(prefers-reduced-motion: reduce)')
 
 		// --- the tiles, drawn here: data-for reuses rows by position, and a tile
 		// holds a canvas, the focus and an effect's marks that belong to its file.
@@ -663,41 +660,19 @@ rocket('sb-upload', {
 		})
 
 		// --- the effect
-		const probe = document.createElement('canvas')
-		probe.width = probe.height = 1
-		const pen = probe.getContext('2d', { willReadFrequently: true })!
 		let which = ''
 		const dress = async () => {
-			const want = props.effect
+			const want = props.effect + '|' + props.view
 			if (want === which || !ready) return
 			which = want
 			fx?.destroy()
 			fx = null
-			$('.fx').textContent = ''
-			$('.layer').replaceChildren()
-			const mod = await effects[want]?.().catch(() => null)
-			if (!mod || which !== want || !host.isConnected) return
-			$('.fx').textContent = mod.css
-			const stage: Stage = {
-				host, view: props.view, zone: $('.zone'), layer: $('.layer'),
-				reduced: () => calm.matches,
-				notch: () => Number(getComputedStyle(host).getPropertyValue('--sb-notch') || 1),
-				color: (token, fallback) => {
-					pen.fillStyle = fallback
-					pen.fillStyle = getComputedStyle(host).getPropertyValue(token).trim() || fallback
-					pen.clearRect(0, 0, 1, 1)
-					pen.fillRect(0, 0, 1, 1)
-					const [r, g, b] = pen.getImageData(0, 0, 1, 1).data
-					return `rgb(${r}, ${g}, ${b})`
-				},
-			}
-			fx = mod.create(stage)
-			for (const e of list) fx.add?.(e, null)
+			if (!props.effect) return
+			const on = await import('./effects/index.ts').then((m) => m.start(props.effect, host, props.view, () => which === want && host.isConnected)).catch(() => null)
+			if (!on) return
+			fx = on
+			for (const e of list) fx?.add?.(e, null)
 		}
-		const refresh = () => fx?.refresh?.()
-		const ro = new ResizeObserver(refresh)
-		const themes = new MutationObserver(refresh)
-		calm.addEventListener('change', refresh)
 
 		// --- props into the template's signals
 		const take = () => {
@@ -725,8 +700,6 @@ rocket('sb-upload', {
 		begin.set(host, () => peek(() => {
 			ready = true
 			adopt()
-			ro.observe($('.base'))
-			themes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-sb-theme', 'data-sb-style', 'class', 'style'] })
 			void dress()
 		}))
 
@@ -747,9 +720,6 @@ rocket('sb-upload', {
 			for (const e of list) e.run++, e.up?.stop(), e.bitmap?.close()
 			fx?.destroy()
 			mo.disconnect()
-			ro.disconnect()
-			themes.disconnect()
-			calm.removeEventListener('change', refresh)
 			removeEventListener('paste', paste)
 			top.removeEventListener('formdata', onData)
 			top.removeEventListener('reset', onReset)
@@ -757,7 +727,7 @@ rocket('sb-upload', {
 	},
 	onFirstRender: ({ host }) => begin.get(host)!(),
 	render: ({ html }) => html`
-		<style class="fx"></style>
+		<style class="skin"></style>
 		<div class="base" part="base" role="group"
 			data-attr:aria-labelledby="$$label ? 'label' : null"
 			data-attr:aria-label="$$label ? null : $$aria || null"
