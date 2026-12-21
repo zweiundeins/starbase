@@ -263,3 +263,44 @@ try {
 }
 await fetch('/__probe/result', { method: 'POST', body: JSON.stringify(rows) })
 `
+
+// TestUploadInPlayground runs sb-upload in the playground's sandbox: an opaque
+// origin without localStorage, whose code is a blob: module.
+func TestUploadInPlayground(t *testing.T) {
+	copyRows(t, probeBundle(t, "/", pdPrelude+uploadSandboxJS, nil))
+}
+
+const uploadSandboxJS = `
+try {
+	const drive = ` + "`" + `
+;(async () => {
+	await customElements.whenDefined('sb-upload')
+	const el = document.querySelector('sb-upload')
+	while (!el.shadowRoot?.querySelector('input')) await new Promise((r) => setTimeout(r, 20))
+	const dt = new DataTransfer()
+	dt.items.add(new File([new Uint8Array(300000)], 'one.bin'))
+	const input = el.shadowRoot.querySelector('input')
+	input.files = dt.files
+	input.dispatchEvent(new Event('change', { bubbles: true }))
+	el.addEventListener('sb-upload', (e) => console.log('stored ' + e.detail.name))
+})()` + "`" + `
+	const source = await (await fetch('/c/upload/upload.js')).text()
+	const frame = document.createElement('iframe')
+	frame.setAttribute('sandbox', 'allow-scripts allow-modals')
+	frame.src = '/playground/run'
+	const said = []
+	addEventListener('message', (e) => {
+		const m = e.data
+		if (e.source !== frame.contentWindow || m?.source !== 'sb-runner') return
+		if (m.type === 'ready') e.source.postMessage({ source: 'sb-runner', type: 'run', theme: '', deps: [], base: new URL('/c/upload/', location).href, files: {
+			'component.js': source + drive, 'index.html': '<sb-upload endpoint="/demo/upload" chunk-size="200000" name="f"></sb-upload>' } }, '*')
+		else said.push(m.type === 'console' ? m.args.join(' ') : m.type === 'error' ? 'error: ' + m.message : m.type)
+	})
+	document.body.append(frame)
+	await until(() => said.some((s) => s.startsWith('stored') || s.startsWith('error')), 15000).catch(() => {})
+	check('a file uploads from the sandbox', said.filter((s) => s !== 'done'), ['stored f'])
+} catch (e) {
+	rows.push({ step: 'run', error: String(e?.stack || e) })
+}
+await fetch('/__probe/result', { method: 'POST', body: JSON.stringify(rows) })
+`

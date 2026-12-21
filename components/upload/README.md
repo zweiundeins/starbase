@@ -85,7 +85,7 @@ This is the demo's endpoint. It keeps a size and an offset per upload where your
 ```go source=internal/web/demo_upload.go#Server.demoUploadCreate,Server.demoUploadPart
 // demoUploadCreate answers a tus creation request with the new upload's URL.
 func (s *Server) demoUploadCreate(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Tus-Resumable", "1.0.0")
+	demoUploadHeaders(w.Header())
 	size, err := strconv.ParseInt(r.Header.Get("Upload-Length"), 10, 64)
 	if err != nil || size < 0 {
 		http.Error(w, "Upload-Length must be the file's size", http.StatusBadRequest)
@@ -113,7 +113,7 @@ func (s *Server) demoUploadCreate(w http.ResponseWriter, r *http.Request) {
 // continues from it, DELETE gives the upload up.
 func (s *Server) demoUploadPart(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
-	h.Set("Tus-Resumable", "1.0.0")
+	demoUploadHeaders(h)
 	h.Set("Cache-Control", "no-store")
 	id := r.PathValue("id")
 	up := s.uploads.get(id, time.Now())

@@ -8,8 +8,8 @@ const (
 	release           = "0.13.0"
 	datastarPath      = "/c/datastar@b473ce7d15ad/datastar-rocket.js"
 	datastarIntegrity = "sha384-V6cHrWZBBSlDKf0A/ZfZi0XME/ufBUpyf5ncNJjuQNs8veeDUeTg1fRWFc45YgVK"
-	snapshot          = "0e6b95f6405f"
-	snapshotIntegrity = "sha384-ComTAdZheR8oxITr5/12rBzxyg+H3DQve/8w0/3Q1PDABMmZ7IxTprmdL0Fcp6Hk"
+	snapshot          = "3b7d7aea7f1f"
+	snapshotIntegrity = "sha384-J/80hSoPfQ8BP11gwwzb10xkO6Dj8AifhScUxFzVlEwXKim7+keeDnqRG/0ERhVY"
 )
 
 var pinOrder = []Tag{TagAlert, TagAutoloader, TagBentoWorkspace, TagBusy, TagButton, TagCard, TagCheckbox, TagCheckboxGroup, TagCodeEditor, TagCodePlayground, TagContextMenu, TagCopyButton, TagCountUp, TagDataTable, TagDatePicker, TagDetails, TagDragGroup, TagDrawer, TagDropdown, TagECharts, TagGauge, TagImageCompare, TagInlineEdit, TagInput, TagKanbanBoard, TagMeter, TagModal, TagNebula, TagOdometer, TagPixelBoard, TagPopover, TagQRCode, TagRadioGroup, TagRange, TagRating, TagRelativeTime, TagSelect, TagSlider, TagSortableList, TagSortableTree, TagSparkline, TagStarfield, TagTabs, TagThemeSwitch, TagToast, TagTableOfContents, TagToggle, TagTooltip, TagTree, TagTypewriter, TagUpload, TagVirtualScroll, TagVoxel}
@@ -224,10 +224,10 @@ var pins = map[Tag]pin{
 		integrity: "sha384-MJtrHXkrIBtDYVc87DCRMD0LZUUm232bXC29n8beLgty7b4GaWFDb0Ms0FSaAvqT",
 	},
 	TagUpload: {
-		bundle:    "upload@9e106a8d56dd/upload.bundle.min.js",
-		integrity: "sha384-DsBzEBt0bUyKea/8a/DrXTx4YqQoghuPBI77AxmMBs00m8sOcOgSsmJoN6yDiP2u",
+		bundle:    "upload@2afa36ddc8ad/upload.bundle.min.js",
+		integrity: "sha384-A2xJRPoPbhFd5ewcFR9SRSdp4Pp7AeUKeTG/nmK0preX7rPKndc6WOzSUy/HGcWR",
 		lazy: []pinnedFile{
-			{"upload@9e106a8d56dd/engine.min.js", "sha384-W+0J+6YmcPz8A1P3cYweJx/PdmF2X2mD3GgadpCvnw/yab3zS2VDLEIte8hzhHyd"},
+			{"upload@2afa36ddc8ad/engine.min.js", "sha384-W+0J+6YmcPz8A1P3cYweJx/PdmF2X2mD3GgadpCvnw/yab3zS2VDLEIte8hzhHyd"},
 		},
 	},
 	TagVirtualScroll: {

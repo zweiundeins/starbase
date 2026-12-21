@@ -126,7 +126,7 @@ func New(ctx context.Context, d Deps) *Server {
 
 		exportLimit:   edge.NewLimiter(0.2, 3), // a download every five seconds, three in a row
 		exportLimitIP: edge.NewLimiter(1, 10),
-		uploadLimit:   edge.NewLimiter(1, 60),
+		uploadLimit:   edge.NewLimiter(0.2, 40),
 		exports:       make(chan struct{}, 2), // the read pool has at least four
 	}
 	s.oauth = newOAuth(d.Config)
@@ -195,6 +195,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /demo/data/list", s.demoList)
 	mux.HandleFunc("GET /demo/data/rows", s.demoRows)
 	mux.HandleFunc("GET /demo/data/rows/export", s.demoRowsExport)
+	mux.HandleFunc("OPTIONS /demo/upload", s.demoUploadOptions)
+	mux.HandleFunc("OPTIONS /demo/upload/{id}", s.demoUploadOptions)
 	mux.HandleFunc("POST /demo/upload", s.demoUploadCreate) // the upload demo, which keeps nothing (demo_upload.go)
 	for _, m := range []string{"HEAD", "PATCH", "DELETE"} {
 		mux.HandleFunc(m+" /demo/upload/{id}", s.demoUploadPart)

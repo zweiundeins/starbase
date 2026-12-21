@@ -16,10 +16,10 @@ import (
 // the bytes it receives and throws them away. An upload is its size and
 // offset, in memory; after a restart the client gets 404 and starts again.
 const (
-	demoUploadMax   = 16_000_000 // bytes per file
-	demoUploadChunk = 512 << 10  // bytes per request (sameOrigin caps the body)
-	demoUploadTTL   = time.Hour
-	demoUploads     = 2000 // under way at once, for all visitors
+	demoUploadMax   = 16_000_000       // bytes per file
+	demoUploadChunk = 512 << 10        // bytes per request (sameOrigin caps the body)
+	demoUploadTTL   = 15 * time.Minute // since its last request
+	demoUploads     = 2000             // under way at once, for all visitors
 )
 
 type demoUpload struct {
@@ -71,9 +71,29 @@ func (u *uploadStore) remove(id string) {
 	delete(u.m, id)
 }
 
+// demoUploadHeaders lets any page use the demo, the playground's sandbox among them.
+func demoUploadHeaders(h http.Header) {
+	h.Set("Tus-Resumable", "1.0.0")
+	h.Set("Access-Control-Allow-Origin", "*")
+	h.Set("Access-Control-Expose-Headers", "Location, Upload-Offset, Upload-Length, Tus-Resumable")
+}
+
+// demoUploadOptions answers a CORS preflight and tus' question for what the server can do.
+func (s *Server) demoUploadOptions(w http.ResponseWriter, r *http.Request) {
+	h := w.Header()
+	demoUploadHeaders(h)
+	h.Set("Tus-Version", "1.0.0")
+	h.Set("Tus-Extension", "creation,termination")
+	h.Set("Tus-Max-Size", strconv.Itoa(demoUploadMax))
+	h.Set("Access-Control-Allow-Methods", "POST, HEAD, PATCH, DELETE")
+	h.Set("Access-Control-Allow-Headers", "Content-Type, Tus-Resumable, Upload-Length, Upload-Metadata, Upload-Offset")
+	h.Set("Access-Control-Max-Age", "86400")
+	w.WriteHeader(http.StatusNoContent)
+}
+
 // demoUploadCreate answers a tus creation request with the new upload's URL.
 func (s *Server) demoUploadCreate(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Tus-Resumable", "1.0.0")
+	demoUploadHeaders(w.Header())
 	size, err := strconv.ParseInt(r.Header.Get("Upload-Length"), 10, 64)
 	if err != nil || size < 0 {
 		http.Error(w, "Upload-Length must be the file's size", http.StatusBadRequest)
@@ -101,7 +121,7 @@ func (s *Server) demoUploadCreate(w http.ResponseWriter, r *http.Request) {
 // continues from it, DELETE gives the upload up.
 func (s *Server) demoUploadPart(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
-	h.Set("Tus-Resumable", "1.0.0")
+	demoUploadHeaders(h)
 	h.Set("Cache-Control", "no-store")
 	id := r.PathValue("id")
 	up := s.uploads.get(id, time.Now())
