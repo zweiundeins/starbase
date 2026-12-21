@@ -304,3 +304,55 @@ try {
 }
 await fetch('/__probe/result', { method: 'POST', body: JSON.stringify(rows) })
 `
+
+// TestUploadEffects runs every effect through a file's life: dropped, uploaded,
+// failed, removed. An effect that ends leaves nothing behind, and a file the
+// server had before keeps its plain look.
+func TestUploadEffects(t *testing.T) {
+	copyRows(t, probeBundle(t, "/", pdPrelude+uploadEffectsJS, nil))
+}
+
+const uploadEffectsJS = `
+try {
+	const wait = (fn) => until(fn, 5000)
+	const canvas = Object.assign(document.createElement('canvas'), { width: 200, height: 200 })
+	canvas.getContext('2d').fillRect(0, 0, 100, 200)
+	const png = await new Promise((ok) => canvas.toBlob(ok))
+	for (const effect of ['cargo', 'reveal', 'particles'])
+		for (const view of ['list', 'grid', 'single']) {
+			const at = effect + ' ' + view + ': '
+			const el = document.createElement('sb-upload')
+			for (const [k, v] of Object.entries({ effect, view, endpoint: '/demo/upload', multiple: '', 'chunk-size': '20000', value: view === 'single' ? '[]' : '[{"id":"s","name":"server.txt"}]' })) el.setAttribute(k, v)
+			document.body.append(el)
+			const q = (s) => [...el.shadowRoot.querySelectorAll(s)]
+			await wait(() => q('.skin')[0]?.textContent)
+			const drop = (...files) => {
+				const dataTransfer = new DataTransfer()
+				for (const f of files) dataTransfer.items.add(f)
+				const at = { dataTransfer, bubbles: true, cancelable: true, clientX: 60, clientY: 60 }
+				q('.base')[0].dispatchEvent(new DragEvent('dragover', at))
+				q('.base')[0].dispatchEvent(new DragEvent('drop', at))
+			}
+			const own = () => q('.file').filter((f) => f.querySelector('.name').textContent !== 'server.txt')
+			drop(new File([png], 'a.png', { type: 'image/png' }), ...(view === 'single' ? [] : [new File([new Uint8Array(90000)], 'b.zip')]))
+			await wait(() => own().length && own().every((f) => f.dataset.phase === 'stored'))
+			check(at + 'it draws in each file added', own().every((f) => f.querySelector('.art > [class*="fx-"]')), true)
+			check(at + 'over the plain picture', getComputedStyle(own()[0].querySelector('.thumb')).visibility, 'hidden')
+			if (view !== 'single') q('.file')[0].querySelector('.remove').click(), check(at + 'not in the server\'s, removed or not', q('.file')[0].querySelector('.art > [class*="fx-"]'), null)
+			el.setAttribute('endpoint', '/nowhere')
+			drop(new File(['x'], 'c.txt'))
+			await wait(() => own().some((f) => f.dataset.phase === 'failed'))
+			const n = own().length
+			own().at(-1).querySelector('.remove').click()
+			await wait(() => own().length === n - 1)
+			el.setAttribute('effect', 'none')
+			await settle()
+			check(at + 'and leaves nothing behind', [q('[class*="fx-"]').length, q('.layer')[0].childElementCount, q('.skin')[0].textContent], [0, 0, ''])
+			el.remove()
+		}
+	check('no errors', errors, [])
+} catch (e) {
+	rows.push({ step: 'run', error: String(e?.stack || e) })
+}
+await fetch('/__probe/result', { method: 'POST', body: JSON.stringify(rows) })
+`

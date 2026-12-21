@@ -4552,7 +4552,7 @@ func Upload(p UploadProps) templ.Component {
 		e.str("endpoint", p.Endpoint)
 		e.json("value", p.Value, p.Value == nil)
 		e.enum("view", string(p.View), "list", "grid", "single")
-		e.str("effect", p.Effect)
+		e.enum("effect", string(p.Effect), "none", "cargo", "reveal", "particles")
 		e.str("label", p.Label)
 		e.str("hint", p.Hint)
 		e.str("accept", p.Accept)
@@ -4622,9 +4622,11 @@ type UploadProps struct {
 	// one replaces it. Attribute view; default "list".
 	View UploadView
 
-	// A showpiece on top of the plain look, loaded on first use. Attribute
-	// effect.
-	Effect string
+	// A showpiece for the files added here, loaded on first use: cargo packs
+	// them into crates, reveal sharpens the picture from a few pixels,
+	// particles builds it from a stream of grains. Attribute effect; default
+	// "none".
+	Effect UploadEffect
 
 	// Visible label. Attribute label.
 	Label string
@@ -4797,6 +4799,20 @@ const (
 	UploadViewList   UploadView = "list"
 	UploadViewGrid   UploadView = "grid"
 	UploadViewSingle UploadView = "single"
+)
+
+// UploadEffect is a value of UploadProps.Effect: A showpiece for the files
+// added here, loaded on first use: cargo packs them into crates, reveal
+// sharpens the picture from a few pixels, particles builds it from a stream of
+// grains.
+type UploadEffect string
+
+// The values of UploadEffect; the zero value leaves the attribute out ("none").
+const (
+	UploadEffectNone      UploadEffect = "none"
+	UploadEffectCargo     UploadEffect = "cargo"
+	UploadEffectReveal    UploadEffect = "reveal"
+	UploadEffectParticles UploadEffect = "particles"
 )
 
 // VirtualScroll renders <sb-virtual-scroll>: A list of any length that holds

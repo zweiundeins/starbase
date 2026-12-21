@@ -6,6 +6,11 @@ const effects: Record<string, () => Promise<EffectModule>> = {
 	particles: () => import('./particles.ts'),
 }
 
+// An effect draws the picture itself, over the component's own.
+const under = /* css */ `
+@media not (forced-colors: active) { .art:has(> [class*="fx-"]) > :is(svg, .thumb) { visibility: hidden; } }
+`
+
 // Starts the named effect in sb-upload's shadow root. live() turns false when
 // the element is gone or another effect was chosen in the meantime.
 export const start = async (name: string, host: HTMLElement, view: Stage['view'], live: () => boolean): Promise<Effect | null> => {
@@ -18,7 +23,7 @@ export const start = async (name: string, host: HTMLElement, view: Stage['view']
 	const probe = document.createElement('canvas')
 	probe.width = probe.height = 1
 	const pen = probe.getContext('2d', { willReadFrequently: true })!
-	$('.skin').textContent = mod.css
+	$('.skin').textContent = mod.css + under
 	const fx = mod.create({
 		host, view, zone: $('.zone'), layer: $('.layer'),
 		reduced: () => calm.matches,

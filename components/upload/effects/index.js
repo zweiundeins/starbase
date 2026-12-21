@@ -1,5 +1,13 @@
 // Generated from index.ts by `go tool task ts`: edit the TypeScript, not this file.
-const effects = {};
+const effects = {
+    cargo: () => import('./cargo.js'),
+    reveal: () => import('./reveal.js'),
+    particles: () => import('./particles.js'),
+};
+// An effect draws the picture itself, over the component's own.
+const under = /* css */ `
+@media not (forced-colors: active) { .art:has(> [class*="fx-"]) > :is(svg, .thumb) { visibility: hidden; } }
+`;
 // Starts the named effect in sb-upload's shadow root. live() turns false when
 // the element is gone or another effect was chosen in the meantime.
 export const start = async (name, host, view, live) => {
@@ -13,7 +21,7 @@ export const start = async (name, host, view, live) => {
     const probe = document.createElement('canvas');
     probe.width = probe.height = 1;
     const pen = probe.getContext('2d', { willReadFrequently: true });
-    $('.fx').textContent = mod.css;
+    $('.skin').textContent = mod.css + under;
     const fx = mod.create({
         host, view, zone: $('.zone'), layer: $('.layer'),
         reduced: () => calm.matches,
@@ -39,7 +47,7 @@ export const start = async (name, host, view, live) => {
         themes.disconnect();
         calm.removeEventListener('change', refresh);
         destroy();
-        $('.fx').textContent = '';
+        $('.skin').textContent = '';
         $('.layer').replaceChildren();
     };
     return fx;

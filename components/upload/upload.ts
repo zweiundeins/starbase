@@ -212,7 +212,7 @@ rocket('sb-upload', {
 		endpoint: string.trim.docs({ description: 'URL of the tus server that takes the files (https://tus.io). Without it, files wait.' }),
 		value: json.default(() => []).docs({ description: 'The stored files, from the server: [{id, name, size?, type?, href?, thumb?}]. id is the last part of the upload\'s URL. A new value replaces the list; files still on their way stay.' }),
 		view: oneOf('list', 'grid', 'single').docs({ description: 'list: rows. grid: cards with a large preview. single: one file, a new one replaces it.' }),
-		effect: string.trim.docs({ description: 'A showpiece on top of the plain look, loaded on first use.' }),
+		effect: oneOf('none', 'cargo', 'reveal', 'particles').docs({ description: 'A showpiece for the files added here, loaded on first use: cargo packs them into crates, reveal sharpens the picture from a few pixels, particles builds it from a stream of grains.' }),
 		label: string.trim.docs({ description: 'Visible label.' }),
 		hint: string.docs({ description: 'Small print in the drop zone, e.g. what is allowed.' }),
 		accept: string.trim.docs({ description: 'Allowed types, as in <input type="file">: "image/*,.pdf".' }),
@@ -352,7 +352,7 @@ rocket('sb-upload', {
 		}
 		const update = (e: Entry) => {
 			draw(e)
-			fx?.update?.(e)
+			if (e.file) fx?.update?.(e)
 			sync()
 		}
 		const thumb = (e: Entry, src: ImageBitmap | string) => {
@@ -406,10 +406,8 @@ rocket('sb-upload', {
 			for (const e of [...list]) if (e.known && !want.some((f) => f.id === e.stored)) drop(e)
 			const known = want.map((f) => {
 				const e = list.find((x) => x.stored === f.id) ?? entry({ name: f.name, stored: f.id })
-				const fresh = !list.includes(e)
 				Object.assign(e, { name: f.name, size: f.size || e.size, type: f.type || e.type, href: f.href, phase: 'stored', progress: 1, known: true, leaving: false })
 				if (f.thumb && !e.bitmap && e.art.querySelector('img')?.getAttribute('src') !== f.thumb) thumb(e, f.thumb)
-				if (fresh) queueMicrotask(() => list.includes(e) && fx?.add?.(e, null))
 				return e
 			})
 			list = [...known, ...list.filter((e) => !e.known)]
@@ -667,11 +665,11 @@ rocket('sb-upload', {
 			which = want
 			fx?.destroy()
 			fx = null
-			if (!props.effect) return
+			if (props.effect === 'none') return
 			const on = await import('./effects/index.ts').then((m) => m.start(props.effect, host, props.view, () => which === want && host.isConnected)).catch(() => null)
 			if (!on) return
 			fx = on
-			for (const e of list) fx?.add?.(e, null)
+			for (const e of list) if (e.file) fx.add?.(e, null)
 		}
 
 		// --- props into the template's signals

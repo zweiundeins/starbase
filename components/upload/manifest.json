@@ -39,11 +39,17 @@
     {
       "name": "effect",
       "attribute": "effect",
-      "type": "string",
-      "default": "",
+      "type": "oneOf",
+      "default": "none",
       "required": false,
+      "values": [
+        "none",
+        "cargo",
+        "reveal",
+        "particles"
+      ],
       "docs": {
-        "description": "A showpiece on top of the plain look, loaded on first use."
+        "description": "A showpiece for the files added here, loaded on first use: cargo packs them into crates, reveal sharpens the picture from a few pixels, particles builds it from a stream of grains."
       }
     },
     {

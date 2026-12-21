@@ -52,6 +52,30 @@ The requests follow [tus 1.0](https://tus.io), an open protocol with servers for
 <sb-upload view="single" endpoint="/demo/upload" chunk-size="262144" max-size="16000000" accept="image/*" label="Mission patch" style="max-inline-size: 26rem"></sb-upload>
 ```
 
+### Effects
+
+`effect` puts a showpiece on the files added in this page. Its code loads on first use, and the quiet look above needs none of it. Files the server had before keep their plain look.
+
+`effect="cargo"`: an airlock opens under the dragged files, and each one becomes a crate that fills with its pixels and is sealed when it is stored.
+
+```html preview
+<sb-upload effect="cargo" view="grid" endpoint="/demo/upload" chunk-size="65536" max-size="16000000" label="Cargo bay" multiple></sb-upload>
+```
+
+`effect="reveal"`: the picture starts as a few blocks and gets sharper with each pass of a scan line.
+
+```html preview
+<sb-upload effect="reveal" view="grid" endpoint="/demo/upload" chunk-size="65536" max-size="16000000" label="Telescope images" multiple></sb-upload>
+```
+
+`effect="particles"`: a dropped file bursts into grains that stream to its tile and settle into the picture as the bytes arrive.
+
+```html preview
+<sb-upload effect="particles" view="grid" endpoint="/demo/upload" chunk-size="65536" max-size="16000000" label="Matter stream" multiple></sb-upload>
+```
+
+At `--sb-notch: 0` they are smooth instead of pixelated. With reduced motion they show each state without moving.
+
 ### Files the server has
 
 `value` is the server's list. With `reorder` each file gets a handle, for the pointer and the arrow keys. In this demo a page signal stands in for the server: it applies each event and hands the list back.
