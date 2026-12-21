@@ -70,6 +70,7 @@ var Entries = []Entry{
 	{"sb-tooltip", func() any { return &sb.TooltipProps{} }, func(p any) templ.Component { return sb.Tooltip(*p.(*sb.TooltipProps)) }},
 	{"sb-tree", func() any { return &sb.TreeProps{} }, func(p any) templ.Component { return sb.Tree(*p.(*sb.TreeProps)) }},
 	{"sb-typewriter", func() any { return &sb.TypewriterProps{} }, func(p any) templ.Component { return sb.Typewriter(*p.(*sb.TypewriterProps)) }},
+	{"sb-upload", func() any { return &sb.UploadProps{} }, func(p any) templ.Component { return sb.Upload(*p.(*sb.UploadProps)) }},
 	{"sb-virtual-scroll", func() any { return &sb.VirtualScrollProps{} }, func(p any) templ.Component { return sb.VirtualScroll(*p.(*sb.VirtualScrollProps)) }},
 	{"sb-voxel", func() any { return &sb.VoxelProps{} }, func(p any) templ.Component { return sb.Voxel(*p.(*sb.VoxelProps)) }},
 }
