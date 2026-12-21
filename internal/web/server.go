@@ -63,6 +63,9 @@ type Server struct {
 	exportLimitIP *edge.Limiter
 	exports       chan struct{} // the downloads streaming now, each holding a read connection
 
+	uploads     uploadStore   // the upload demo's counters (demo_upload.go)
+	uploadLimit *edge.Limiter // its new uploads, per client
+
 	starsMu      sync.Mutex
 	starsLongest queries.DemoStarLongest // the star catalog's longest values (starLongest), for starsTotal stars
 	starsTotal   int
@@ -123,6 +126,7 @@ func New(ctx context.Context, d Deps) *Server {
 
 		exportLimit:   edge.NewLimiter(0.2, 3), // a download every five seconds, three in a row
 		exportLimitIP: edge.NewLimiter(1, 10),
+		uploadLimit:   edge.NewLimiter(1, 60),
 		exports:       make(chan struct{}, 2), // the read pool has at least four
 	}
 	s.oauth = newOAuth(d.Config)
@@ -191,6 +195,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /demo/data/list", s.demoList)
 	mux.HandleFunc("GET /demo/data/rows", s.demoRows)
 	mux.HandleFunc("GET /demo/data/rows/export", s.demoRowsExport)
+	mux.HandleFunc("POST /demo/upload", s.demoUploadCreate) // the upload demo, which keeps nothing (demo_upload.go)
+	for _, m := range []string{"HEAD", "PATCH", "DELETE"} {
+		mux.HandleFunc(m+" /demo/upload/{id}", s.demoUploadPart)
+	}
 	mux.HandleFunc("GET /demo/arrange/{kind}", s.demoArrange) // drag-and-drop demos (demo_arrange.go)
 	mux.HandleFunc("OPTIONS /demo/", demoPreflight)
 

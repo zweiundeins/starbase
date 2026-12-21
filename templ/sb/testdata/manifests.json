@@ -5174,6 +5174,436 @@
     ]
   },
   {
+    "slug": "upload",
+    "tag": "sb-upload",
+    "props": [
+      {
+        "name": "endpoint",
+        "attribute": "endpoint",
+        "type": "string",
+        "default": "",
+        "docs": {
+          "description": "URL of the tus server that takes the files (https://tus.io). Without it, files wait."
+        }
+      },
+      {
+        "name": "value",
+        "attribute": "value",
+        "type": "json",
+        "default": [],
+        "docs": {
+          "description": "The stored files, from the server: [{id, name, size?, type?, href?, thumb?}]. id is the last part of the upload's URL. A new value replaces the list; files still on their way stay."
+        }
+      },
+      {
+        "name": "view",
+        "attribute": "view",
+        "type": "oneOf",
+        "default": "list",
+        "values": [
+          "list",
+          "grid",
+          "single"
+        ],
+        "docs": {
+          "description": "list: rows. grid: cards with a large preview. single: one file, a new one replaces it."
+        }
+      },
+      {
+        "name": "effect",
+        "attribute": "effect",
+        "type": "string",
+        "default": "",
+        "docs": {
+          "description": "A showpiece on top of the plain look, loaded on first use."
+        }
+      },
+      {
+        "name": "label",
+        "attribute": "label",
+        "type": "string",
+        "default": "",
+        "docs": {
+          "description": "Visible label."
+        }
+      },
+      {
+        "name": "hint",
+        "attribute": "hint",
+        "type": "string",
+        "default": "",
+        "docs": {
+          "description": "Small print in the drop zone, e.g. what is allowed."
+        }
+      },
+      {
+        "name": "accept",
+        "attribute": "accept",
+        "type": "string",
+        "default": "",
+        "docs": {
+          "description": "Allowed types, as in \u003cinput type=\"file\"\u003e: \"image/*,.pdf\"."
+        }
+      },
+      {
+        "name": "multiple",
+        "attribute": "multiple",
+        "type": "boolean",
+        "default": false,
+        "docs": {
+          "description": "Take several files. The view single always takes one."
+        }
+      },
+      {
+        "name": "maxFiles",
+        "attribute": "max-files",
+        "type": "number",
+        "default": 0,
+        "docs": {
+          "description": "Most files in the list, stored ones included. 0: no limit."
+        }
+      },
+      {
+        "name": "maxSize",
+        "attribute": "max-size",
+        "type": "number",
+        "default": 0,
+        "docs": {
+          "description": "Largest file in bytes, after shrinking. 0: no limit."
+        }
+      },
+      {
+        "name": "chunkSize",
+        "attribute": "chunk-size",
+        "type": "number",
+        "default": 5242880,
+        "docs": {
+          "description": "Bytes per request. A lost connection repeats at most one chunk. 0: the whole file in one request."
+        }
+      },
+      {
+        "name": "parallel",
+        "attribute": "parallel",
+        "type": "number",
+        "default": 3,
+        "docs": {
+          "description": "Files uploading at the same time."
+        }
+      },
+      {
+        "name": "shrink",
+        "attribute": "shrink",
+        "type": "number",
+        "default": 0,
+        "docs": {
+          "description": "Re-encode JPEG, PNG and WebP images in the browser, at most this many pixels a side. It also removes the place and camera data. 0: send the original."
+        }
+      },
+      {
+        "name": "headers",
+        "attribute": "headers",
+        "type": "json",
+        "default": {},
+        "docs": {
+          "description": "Extra request headers, e.g. a CSRF token: {\"X-CSRF-Token\": \"…\"}."
+        }
+      },
+      {
+        "name": "manual",
+        "attribute": "manual",
+        "type": "boolean",
+        "default": false,
+        "docs": {
+          "description": "Hold the files until the page calls start()."
+        }
+      },
+      {
+        "name": "folders",
+        "attribute": "folders",
+        "type": "boolean",
+        "default": false,
+        "docs": {
+          "description": "Take whole folders, dropped or picked."
+        }
+      },
+      {
+        "name": "camera",
+        "attribute": "camera",
+        "type": "boolean",
+        "default": false,
+        "docs": {
+          "description": "Offer the camera on touch devices."
+        }
+      },
+      {
+        "name": "pasteAnywhere",
+        "attribute": "paste-anywhere",
+        "type": "boolean",
+        "default": false,
+        "docs": {
+          "description": "Take files pasted anywhere on the page, not only while the component has the focus."
+        }
+      },
+      {
+        "name": "reorder",
+        "attribute": "reorder",
+        "type": "boolean",
+        "default": false,
+        "docs": {
+          "description": "Let people sort the stored files, by dragging or with the arrow keys. Emits sb-move."
+        }
+      },
+      {
+        "name": "disabled",
+        "attribute": "disabled",
+        "type": "boolean",
+        "default": false,
+        "docs": {
+          "description": "Disable interaction."
+        }
+      },
+      {
+        "name": "name",
+        "attribute": "name",
+        "type": "string",
+        "default": "",
+        "docs": {
+          "description": "Name reported in the events and submitted with a form, once per stored file, with its id."
+        }
+      },
+      {
+        "name": "rev",
+        "attribute": "rev",
+        "type": "number",
+        "default": 0,
+        "docs": {
+          "description": "Revision of the server's list, for commands: a new rev makes value win even when it is unchanged, so a refused removal or move reverts."
+        }
+      },
+      {
+        "name": "pending",
+        "attribute": "pending",
+        "type": "boolean",
+        "default": false,
+        "docs": {
+          "description": "The page's word that a command is on its way: :state(pending) and aria-busy while present."
+        }
+      },
+      {
+        "name": "promptLabel",
+        "attribute": "prompt-label",
+        "type": "string",
+        "default": "Drop files here",
+        "docs": {
+          "description": "The drop zone's text."
+        }
+      },
+      {
+        "name": "browseLabel",
+        "attribute": "browse-label",
+        "type": "string",
+        "default": "Choose files",
+        "docs": {
+          "description": "The button that opens the file dialog."
+        }
+      },
+      {
+        "name": "folderLabel",
+        "attribute": "folder-label",
+        "type": "string",
+        "default": "Choose a folder",
+        "docs": {
+          "description": "folders: the button that picks one."
+        }
+      },
+      {
+        "name": "cameraLabel",
+        "attribute": "camera-label",
+        "type": "string",
+        "default": "Take a photo",
+        "docs": {
+          "description": "camera: the button that opens it."
+        }
+      },
+      {
+        "name": "filesLabel",
+        "attribute": "files-label",
+        "type": "string",
+        "default": "Files",
+        "docs": {
+          "description": "Accessible name of the file list."
+        }
+      },
+      {
+        "name": "queuedLabel",
+        "attribute": "queued-label",
+        "type": "string",
+        "default": "Waiting",
+        "docs": {
+          "description": "State of a file that has not started."
+        }
+      },
+      {
+        "name": "preparingLabel",
+        "attribute": "preparing-label",
+        "type": "string",
+        "default": "Preparing",
+        "docs": {
+          "description": "State of an image being shrunk."
+        }
+      },
+      {
+        "name": "uploadingLabel",
+        "attribute": "uploading-label",
+        "type": "string",
+        "default": "{percent} of {size}",
+        "docs": {
+          "description": "State of a file on its way."
+        }
+      },
+      {
+        "name": "offlineLabel",
+        "attribute": "offline-label",
+        "type": "string",
+        "default": "Connection lost, trying again",
+        "docs": {
+          "description": "State of a file that waits for the network or the server."
+        }
+      },
+      {
+        "name": "pausedLabel",
+        "attribute": "paused-label",
+        "type": "string",
+        "default": "Paused at {percent}",
+        "docs": {
+          "description": "State of a paused file."
+        }
+      },
+      {
+        "name": "failedLabel",
+        "attribute": "failed-label",
+        "type": "string",
+        "default": "Upload failed",
+        "docs": {
+          "description": "State of a file that did not make it."
+        }
+      },
+      {
+        "name": "pauseLabel",
+        "attribute": "pause-label",
+        "type": "string",
+        "default": "Pause {file}",
+        "docs": {
+          "description": "Accessible name of a pause button."
+        }
+      },
+      {
+        "name": "resumeLabel",
+        "attribute": "resume-label",
+        "type": "string",
+        "default": "Resume {file}",
+        "docs": {
+          "description": "Accessible name of a resume button."
+        }
+      },
+      {
+        "name": "retryLabel",
+        "attribute": "retry-label",
+        "type": "string",
+        "default": "Try {file} again",
+        "docs": {
+          "description": "Accessible name of a retry button."
+        }
+      },
+      {
+        "name": "removeLabel",
+        "attribute": "remove-label",
+        "type": "string",
+        "default": "Remove {file}",
+        "docs": {
+          "description": "Accessible name of a remove button."
+        }
+      },
+      {
+        "name": "moveLabel",
+        "attribute": "move-label",
+        "type": "string",
+        "default": "Move {file}",
+        "docs": {
+          "description": "reorder: accessible name of a drag handle."
+        }
+      },
+      {
+        "name": "movedLabel",
+        "attribute": "moved-label",
+        "type": "string",
+        "default": "{file} is now number {position} of {total}",
+        "docs": {
+          "description": "reorder: announced after a move."
+        }
+      },
+      {
+        "name": "doneLabel",
+        "attribute": "done-label",
+        "type": "string",
+        "default": "{file} uploaded",
+        "docs": {
+          "description": "Announced when a file has arrived."
+        }
+      },
+      {
+        "name": "typeLabel",
+        "attribute": "type-label",
+        "type": "string",
+        "default": "{file} is not an allowed type",
+        "docs": {
+          "description": "Shown when accept refuses a file."
+        }
+      },
+      {
+        "name": "sizeLabel",
+        "attribute": "size-label",
+        "type": "string",
+        "default": "{file} is larger than {size}",
+        "docs": {
+          "description": "Shown when max-size refuses a file."
+        }
+      },
+      {
+        "name": "countLabel",
+        "attribute": "count-label",
+        "type": "string",
+        "default": "Only {max} files fit, {file} was left out",
+        "docs": {
+          "description": "Shown when max-files refuses a file."
+        }
+      }
+    ],
+    "slots": [],
+    "events": [
+      {
+        "name": "sb-upload",
+        "kind": "custom-event",
+        "description": "A file has arrived. detail: { name, id, url, file: { name, size, type, path } }. Post it as the command that adds the file; the server then lists its id in value."
+      },
+      {
+        "name": "sb-remove",
+        "kind": "custom-event",
+        "description": "Remove a stored file. detail: { name, id }. It fades until value comes without it."
+      },
+      {
+        "name": "sb-move",
+        "kind": "custom-event",
+        "description": "A stored file moved. detail: { name, id, before }: before is the next file's id, or null at the end."
+      },
+      {
+        "name": "sb-reject",
+        "kind": "custom-event",
+        "description": "A file was refused. detail: { name, file, reason }: type, size or count."
+      }
+    ]
+  },
+  {
     "slug": "virtual-scroll",
     "tag": "sb-virtual-scroll",
     "props": [

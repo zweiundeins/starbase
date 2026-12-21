@@ -43,6 +43,8 @@ var jsonTypes = map[string]reflect.Type{
 	"sb-toast.toasts":                reflect.TypeFor[[]sb.ToastMessage](),
 	"sb-tree.items":                  reflect.TypeFor[[]sb.TreeItem](),
 	"sb-tree.loaded":                 reflect.TypeFor[map[string][]sb.TreeItem](),
+	"sb-upload.headers":              reflect.TypeFor[map[string]string](),
+	"sb-upload.value":                reflect.TypeFor[[]sb.StoredFile](),
 	"sb-typewriter.phrases":          reflect.TypeFor[[]string](),
 }
 

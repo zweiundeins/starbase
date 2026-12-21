@@ -8,11 +8,11 @@ const (
 	release           = "0.13.0"
 	datastarPath      = "/c/datastar@b473ce7d15ad/datastar-rocket.js"
 	datastarIntegrity = "sha384-V6cHrWZBBSlDKf0A/ZfZi0XME/ufBUpyf5ncNJjuQNs8veeDUeTg1fRWFc45YgVK"
-	snapshot          = "d806173323b0"
-	snapshotIntegrity = "sha384-7I7pz53qpzII9o8WGKBmUPlxH8AoI4J5aztGV+TJV8+lj0306BNP9rWTlzVZQ3dq"
+	snapshot          = "88e539692ecb"
+	snapshotIntegrity = "sha384-O7U7WDUIQp6aWn0RXJM7CTM7OLjpMUYL0uyfrEmdwrsFTahqD6pSPRD7yvtN3O9r"
 )
 
-var pinOrder = []Tag{TagAlert, TagAutoloader, TagBentoWorkspace, TagBusy, TagButton, TagCard, TagCheckbox, TagCheckboxGroup, TagCodeEditor, TagCodePlayground, TagContextMenu, TagCopyButton, TagCountUp, TagDataTable, TagDatePicker, TagDetails, TagDragGroup, TagDrawer, TagDropdown, TagECharts, TagGauge, TagImageCompare, TagInlineEdit, TagInput, TagKanbanBoard, TagMeter, TagModal, TagNebula, TagOdometer, TagPixelBoard, TagPopover, TagQRCode, TagRadioGroup, TagRange, TagRating, TagRelativeTime, TagSelect, TagSlider, TagSortableList, TagSortableTree, TagSparkline, TagStarfield, TagTabs, TagThemeSwitch, TagToast, TagTableOfContents, TagToggle, TagTooltip, TagTree, TagTypewriter, TagVirtualScroll, TagVoxel}
+var pinOrder = []Tag{TagAlert, TagAutoloader, TagBentoWorkspace, TagBusy, TagButton, TagCard, TagCheckbox, TagCheckboxGroup, TagCodeEditor, TagCodePlayground, TagContextMenu, TagCopyButton, TagCountUp, TagDataTable, TagDatePicker, TagDetails, TagDragGroup, TagDrawer, TagDropdown, TagECharts, TagGauge, TagImageCompare, TagInlineEdit, TagInput, TagKanbanBoard, TagMeter, TagModal, TagNebula, TagOdometer, TagPixelBoard, TagPopover, TagQRCode, TagRadioGroup, TagRange, TagRating, TagRelativeTime, TagSelect, TagSlider, TagSortableList, TagSortableTree, TagSparkline, TagStarfield, TagTabs, TagThemeSwitch, TagToast, TagTableOfContents, TagToggle, TagTooltip, TagTree, TagTypewriter, TagUpload, TagVirtualScroll, TagVoxel}
 
 var pins = map[Tag]pin{
 	TagAlert: {
@@ -222,6 +222,13 @@ var pins = map[Tag]pin{
 	TagTypewriter: {
 		bundle:    "typewriter@21e1db3fbbad/typewriter.bundle.min.js",
 		integrity: "sha384-MJtrHXkrIBtDYVc87DCRMD0LZUUm232bXC29n8beLgty7b4GaWFDb0Ms0FSaAvqT",
+	},
+	TagUpload: {
+		bundle:    "upload@f8d9da80034f/upload.bundle.min.js",
+		integrity: "sha384-+ijSsawECQIKFLZR3GMq8Kf0wX9s2RulrKnoBCgm4Qf3pPls92o9WHfbElU2Tmex",
+		lazy: []pinnedFile{
+			{"upload@f8d9da80034f/engine.min.js", "sha384-W+0J+6YmcPz8A1P3cYweJx/PdmF2X2mD3GgadpCvnw/yab3zS2VDLEIte8hzhHyd"},
+		},
 	},
 	TagVirtualScroll: {
 		bundle:    "virtual-scroll@1c977df4bb7e/virtual-scroll.bundle.min.js",

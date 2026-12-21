@@ -52,6 +52,8 @@ func (s *Server) sameOrigin(next http.Handler) http.Handler {
 				upload = 4 << 20
 			case r.URL.Path == "/cmd/snippet", r.URL.Path == "/playground/size", r.URL.Path == "/playground/check":
 				upload = 512 << 10 // 64 KB of code, JSON-escaped
+			case strings.HasPrefix(r.URL.Path, "/demo/upload/"):
+				upload = demoUploadChunk
 			}
 			if upload == 0 {
 				r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
