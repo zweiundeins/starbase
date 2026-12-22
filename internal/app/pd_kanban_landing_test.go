@@ -120,6 +120,7 @@ try {
 	await answer()
 	await until(() => !marker())
 	check('released when the card arrives', [laneOf('mars'), ends.at(-1), gaps(card('moon'))], ['9', { cardId: 'mars', col: 9, reason: 'arrived' }, 0])
+	await until(() => animated.includes('mars'))
 	check('the card animates from the marker', animated.includes('mars'), true)
 
 	// A refused move releases its marker (the demo's datastar-fetch handler).
@@ -157,8 +158,9 @@ try {
 	card('titan').focus()
 	press(card('titan'), 'ArrowRight', { altKey: true })
 	release('Alt')
-	await settle(250)
-	check('a keyboard move gets a marker', [!!marker(), near(slot(marker()).top + slot(marker()).height + gap, rect(second).top), gaps(second)], [true, true, 1])
+	const opened = () => near(slot(marker()).top + slot(marker()).height + gap, rect(second).top)
+	await until(opened)
+	check('a keyboard move gets a marker', [!!marker(), opened(), gaps(second)], [true, true, 1])
 	await answer()
 	await until(() => !marker())
 	check('and arrives', [laneOf('titan'), ends.at(-1)], ['9', { cardId: 'titan', col: 9, reason: 'arrived' }])

@@ -77,7 +77,7 @@ try {
 	await drag(grip(4), center(lane(9)))
 	check('a lane drag sends the move', laneMoves.at(-1), { col: 4, before: '' })
 	await answered('a lane drag', '7: europa titan | 9: moon | 4: mars jupiter neptune', '7 9 4')
-	await settle(50)
+	await until(() => animated.includes('7') && animated.includes('9'))
 	check('the lane keeps its element, and the lanes it passed animate', [lane(4) === first, animated.includes('7'), animated.includes('9')], [true, true, true])
 
 	// Alt and the arrows on a grip: staged, then sent when Alt is released.
@@ -237,7 +237,7 @@ try {
 	release('Alt')
 	await answered('a move within a lane', 'jupiter mars neptune | europa titan | moon')
 	check('the moved card keeps the focus', focused(), 'jupiter')
-	await settle(50)
+	await until(() => animated.includes('jupiter'))
 	check('the move animates', animated.includes('jupiter'), true)
 
 	// Across lanes a card keeps its row: Mars (second) goes before Titan (second).
