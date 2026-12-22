@@ -8,13 +8,13 @@ require (
 	github.com/andybalholm/brotli v1.3.0
 	github.com/benbjohnson/hashfs v0.2.2
 	github.com/evanw/esbuild v0.28.2
-	github.com/klauspost/compress v1.20.5
+	github.com/klauspost/compress v1.21.0
 	github.com/prometheus/client_golang v1.25.0
 	github.com/starfederation/datastar-go v1.2.2
 	github.com/tdewolff/minify/v2 v2.24.25
 	github.com/yuin/goldmark v1.8.7
-	github.com/zweiundeins/lith v0.5.13
-	github.com/zweiundeins/lith/prom v0.5.13
+	github.com/zweiundeins/lith v0.6.0
+	github.com/zweiundeins/lith/prom v0.6.0
 	github.com/zweiundeins/starbase/templ v0.0.0-00010101000000-000000000000
 	go.abhg.dev/goldmark/frontmatter v0.3.0
 	golang.org/x/oauth2 v0.38.0

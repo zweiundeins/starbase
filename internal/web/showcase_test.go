@@ -360,7 +360,7 @@ func BenchmarkShowcaseJoins(b *testing.B) {
 //
 //	go test ./internal/web -run '^$' -bench BoardPaint -benchtime 1x
 func BenchmarkBoardPaint(b *testing.B) {
-	const tabs, onShowcase = 150, 20
+	const tabs, onShowcase = 90, 20 // the stream budget holds about 100
 	const paintFor, every = 10 * time.Second, 50 * time.Millisecond
 	for range b.N {
 		a := startBench(b, tabs)

@@ -20,7 +20,7 @@ All notable changes to this project are documented here. The format follows
 
 #### Site and server
 
-- **lith v0.5.13**, built with Go 1.27.5, with SQLite v1.64.0, compress v1.20.5 and templ v0.3.1118.
+- **lith v0.6.0**, built with Go 1.27.5, with SQLite v1.64.0, compress v1.21.0 and templ v0.3.1118. The Showcase's board is compressed once for all its viewers from eight on, and database reads cost less.
 
 ## [0.13.0] - 2026-12-15
 
