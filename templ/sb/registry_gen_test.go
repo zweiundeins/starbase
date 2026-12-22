@@ -66,6 +66,7 @@ var Entries = []Entry{
 	{"sb-tooltip", func() any { return &TooltipProps{} }, func(p any) templ.Component { return Tooltip(*p.(*TooltipProps)) }},
 	{"sb-tree", func() any { return &TreeProps{} }, func(p any) templ.Component { return Tree(*p.(*TreeProps)) }},
 	{"sb-typewriter", func() any { return &TypewriterProps{} }, func(p any) templ.Component { return Typewriter(*p.(*TypewriterProps)) }},
+	{"sb-upload", func() any { return &UploadProps{} }, func(p any) templ.Component { return Upload(*p.(*UploadProps)) }},
 	{"sb-virtual-scroll", func() any { return &VirtualScrollProps{} }, func(p any) templ.Component { return VirtualScroll(*p.(*VirtualScrollProps)) }},
 	{"sb-voxel", func() any { return &VoxelProps{} }, func(p any) templ.Component { return Voxel(*p.(*VoxelProps)) }},
 }

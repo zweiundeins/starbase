@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+#### Components
+
+- **`sb-upload`:** drop, paste or pick files, folders or a photo from the camera. They upload in chunks over [tus 1.0](https://tus.io): a lost connection repeats at most one chunk, an upload can be paused, and picking the same file after a reload goes on where it stopped. `view` shows a list, a grid of previews or a single file. `shrink` scales JPEG, PNG and WebP images down in the browser and removes their metadata, the location among it. `effect` adds a showpiece, loaded on first use: `cargo`, `reveal` or `particles`. The stored files are the server's (`value`): removing and reordering are commands. The demos upload to `/demo/upload`, which counts the bytes and keeps nothing.
+
 ### Changed
 
 #### Components

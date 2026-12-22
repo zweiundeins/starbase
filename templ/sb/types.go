@@ -223,6 +223,16 @@ type Diagnostic struct {
 	Text string `json:"text,omitempty"`
 }
 
+// StoredFile is one of [Upload]'s files on the server.
+type StoredFile struct {
+	ID    string `json:"id"` // the last part of the upload's URL, as sb-upload reported it
+	Name  string `json:"name"`
+	Size  int64  `json:"size,omitempty"`  // bytes
+	Type  string `json:"type,omitempty"`  // MIME type
+	Href  string `json:"href,omitempty"`  // links the name
+	Thumb string `json:"thumb,omitempty"` // a small image's URL
+}
+
 // TreeItem is an item of sb-tree's items.
 type TreeItem struct {
 	ID       string     `json:"id"`

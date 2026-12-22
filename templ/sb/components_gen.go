@@ -63,6 +63,7 @@ const (
 	TagTooltip         Tag = "sb-tooltip"
 	TagTree            Tag = "sb-tree"
 	TagTypewriter      Tag = "sb-typewriter"
+	TagUpload          Tag = "sb-upload"
 	TagVirtualScroll   Tag = "sb-virtual-scroll"
 	TagVoxel           Tag = "sb-voxel"
 )
@@ -4525,6 +4526,293 @@ const (
 	TypewriterCursorBar        TypewriterCursor = "bar"
 	TypewriterCursorUnderscore TypewriterCursor = "underscore"
 	TypewriterCursorNone       TypewriterCursor = "none"
+)
+
+// Upload renders <sb-upload>: Drop, paste or pick files; they upload in chunks
+// that resume.
+//
+// Children render inside the element.
+//
+// Events, to listen to with Attrs ("data-on:sb-reject"):
+//   - sb-upload: A file has arrived. detail: { name, id, url, file: { name,
+//     size, type, path } }. Post it as the command that adds the file; the
+//     server then lists its id in value.
+//   - sb-remove: Remove a stored file. detail: { name, id }. It fades until
+//     value comes without it.
+//   - sb-move: A stored file moved. detail: { name, id, before }: before is
+//     the next file's id, or null at the end.
+//   - sb-reject: A file was refused. detail: { name, file, reason }: type,
+//     size or count.
+//
+// Docs: https://starbase.zweiundeins.gmbh/components/upload
+func Upload(p UploadProps) templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		used(ctx, TagUpload)
+		e := newElement("sb-upload", p.ID, p.Class, p.Attrs)
+		e.str("endpoint", p.Endpoint)
+		e.json("value", p.Value, p.Value == nil)
+		e.enum("view", string(p.View), "list", "grid", "single")
+		e.enum("effect", string(p.Effect), "none", "cargo", "reveal", "particles")
+		e.str("label", p.Label)
+		e.str("hint", p.Hint)
+		e.str("accept", p.Accept)
+		e.bool("multiple", p.Multiple)
+		e.int("max-files", p.MaxFiles)
+		e.int("max-size", p.MaxSize)
+		e.intPtr("chunk-size", p.ChunkSize)
+		e.intPtr("parallel", p.Parallel)
+		e.int("shrink", p.Shrink)
+		e.json("headers", p.Headers, p.Headers == nil)
+		e.bool("manual", p.Manual)
+		e.bool("folders", p.Folders)
+		e.bool("camera", p.Camera)
+		e.bool("paste-anywhere", p.PasteAnywhere)
+		e.bool("reorder", p.Reorder)
+		e.bool("disabled", p.Disabled)
+		e.str("name", p.Name)
+		e.intPtr("rev", p.Rev)
+		e.bool("pending", p.Pending)
+		e.str("prompt-label", p.PromptLabel)
+		e.str("browse-label", p.BrowseLabel)
+		e.str("folder-label", p.FolderLabel)
+		e.str("camera-label", p.CameraLabel)
+		e.str("files-label", p.FilesLabel)
+		e.str("queued-label", p.QueuedLabel)
+		e.str("preparing-label", p.PreparingLabel)
+		e.str("uploading-label", p.UploadingLabel)
+		e.str("offline-label", p.OfflineLabel)
+		e.str("paused-label", p.PausedLabel)
+		e.str("failed-label", p.FailedLabel)
+		e.str("pause-label", p.PauseLabel)
+		e.str("resume-label", p.ResumeLabel)
+		e.str("retry-label", p.RetryLabel)
+		e.str("remove-label", p.RemoveLabel)
+		e.str("move-label", p.MoveLabel)
+		e.str("moved-label", p.MovedLabel)
+		e.str("done-label", p.DoneLabel)
+		e.str("type-label", p.TypeLabel)
+		e.str("size-label", p.SizeLabel)
+		e.str("count-label", p.CountLabel)
+		return e.render(ctx, w)
+	})
+}
+
+// UploadProps are the props of <sb-upload> (Upload).
+type UploadProps struct {
+	// ID is the element's id.
+	ID string
+	// Class is the element's class.
+	Class string
+	// Attrs are written after the props' attributes, and win over a prop
+	// that writes the same attribute: Datastar attributes (data-on:*,
+	// data-bind, data-attr:*, data-preserve-attr), aria-*, slot, style.
+	Attrs templ.Attributes
+
+	// URL of the tus server that takes the files (https://tus.io). Without it,
+	// files wait. Attribute endpoint.
+	Endpoint string
+
+	// The stored files, from the server: [{id, name, size?, type?, href?,
+	// thumb?}]. id is the last part of the upload's URL. A new value replaces
+	// the list; files still on their way stay. Attribute value, as JSON; nil
+	// leaves it out.
+	Value []StoredFile
+
+	// list: rows. grid: cards with a large preview. single: one file, a new
+	// one replaces it. Attribute view; default "list".
+	View UploadView
+
+	// A showpiece for the files added here, loaded on first use: cargo packs
+	// them into crates, reveal sharpens the picture from a few pixels,
+	// particles builds it from a stream of grains. Attribute effect; default
+	// "none".
+	Effect UploadEffect
+
+	// Visible label. Attribute label.
+	Label string
+
+	// Small print in the drop zone, e.g. what is allowed. Attribute hint.
+	Hint string
+
+	// Allowed types, as in <input type="file">: "image/*,.pdf". Attribute
+	// accept.
+	Accept string
+
+	// Take several files. The view single always takes one. Attribute
+	// multiple, by presence.
+	Multiple bool
+
+	// Most files in the list, stored ones included. 0: no limit. Attribute
+	// max-files; 0 (the default) leaves it out.
+	MaxFiles int
+
+	// Largest file in bytes, after shrinking. 0: no limit. Attribute max-size;
+	// 0 (the default) leaves it out.
+	MaxSize int
+
+	// Bytes per request. A lost connection repeats at most one chunk. 0: the
+	// whole file in one request. Attribute chunk-size; nil leaves it out (the
+	// default is 5242880).
+	ChunkSize *int
+
+	// Files uploading at the same time. Attribute parallel; nil leaves it out
+	// (the default is 3).
+	Parallel *int
+
+	// Re-encode JPEG, PNG and WebP images in the browser, at most this many
+	// pixels a side. It also removes the place and camera data. 0: send the
+	// original. Attribute shrink; 0 (the default) leaves it out.
+	Shrink int
+
+	// Extra request headers, e.g. a CSRF token: {"X-CSRF-Token": "…"}.
+	// Attribute headers, as JSON; nil leaves it out.
+	Headers map[string]string
+
+	// Hold the files until the page calls start(). Attribute manual, by
+	// presence.
+	Manual bool
+
+	// Take whole folders, dropped or picked. Attribute folders, by presence.
+	Folders bool
+
+	// Offer the camera on touch devices. Attribute camera, by presence.
+	Camera bool
+
+	// Take files pasted anywhere on the page, not only while the component has
+	// the focus. Attribute paste-anywhere, by presence.
+	PasteAnywhere bool
+
+	// Let people sort the stored files, by dragging or with the arrow keys.
+	// Emits sb-move. Attribute reorder, by presence.
+	Reorder bool
+
+	// Disable interaction. Attribute disabled, by presence.
+	Disabled bool
+
+	// Name reported in the events and submitted with a form, once per stored
+	// file, with its id. Attribute name.
+	Name string
+
+	// Revision of the server's list, for commands: a new rev makes value win
+	// even when it is unchanged, so a refused removal or move reverts.
+	// Attribute rev; nil leaves it out, Int(0) writes 0.
+	Rev *int
+
+	// The page's word that a command is on its way: :state(pending) and
+	// aria-busy while present. Attribute pending, by presence.
+	Pending bool
+
+	// The drop zone's text. Text before a | is for a component that takes one
+	// file. Attribute prompt-label; empty leaves it out, for the default "Drop
+	// a file here|Drop files here".
+	PromptLabel string
+
+	// The button that opens the file dialog. Text before a | is for a
+	// component that takes one file. Attribute browse-label; empty leaves it
+	// out, for the default "Choose a file|Choose files".
+	BrowseLabel string
+
+	// folders: the button that picks one. Attribute folder-label; empty leaves
+	// it out, for the default "Choose a folder".
+	FolderLabel string
+
+	// camera: the button that opens it. Attribute camera-label; empty leaves
+	// it out, for the default "Take a photo".
+	CameraLabel string
+
+	// Accessible name of the file list. Attribute files-label; empty leaves it
+	// out, for the default "Files".
+	FilesLabel string
+
+	// State of a file that has not started. Attribute queued-label; empty
+	// leaves it out, for the default "Waiting".
+	QueuedLabel string
+
+	// State of an image being shrunk. Attribute preparing-label; empty leaves
+	// it out, for the default "Preparing".
+	PreparingLabel string
+
+	// State of a file on its way. Attribute uploading-label; empty leaves it
+	// out, for the default "{percent} of {size}".
+	UploadingLabel string
+
+	// State of a file that waits for the network or the server. Attribute
+	// offline-label; empty leaves it out, for the default "Connection lost,
+	// trying again".
+	OfflineLabel string
+
+	// State of a paused file. Attribute paused-label; empty leaves it out, for
+	// the default "Paused at {percent}".
+	PausedLabel string
+
+	// State of a file that did not make it. Attribute failed-label; empty
+	// leaves it out, for the default "Upload failed".
+	FailedLabel string
+
+	// Accessible name of a pause button. Attribute pause-label; empty leaves
+	// it out, for the default "Pause {file}".
+	PauseLabel string
+
+	// Accessible name of a resume button. Attribute resume-label; empty leaves
+	// it out, for the default "Resume {file}".
+	ResumeLabel string
+
+	// Accessible name of a retry button. Attribute retry-label; empty leaves
+	// it out, for the default "Try {file} again".
+	RetryLabel string
+
+	// Accessible name of a remove button. Attribute remove-label; empty leaves
+	// it out, for the default "Remove {file}".
+	RemoveLabel string
+
+	// reorder: accessible name of a drag handle. Attribute move-label; empty
+	// leaves it out, for the default "Move {file}".
+	MoveLabel string
+
+	// reorder: announced after a move. Attribute moved-label; empty leaves it
+	// out, for the default "{file} is now number {position} of {total}".
+	MovedLabel string
+
+	// Announced when a file has arrived. Attribute done-label; empty leaves it
+	// out, for the default "{file} uploaded".
+	DoneLabel string
+
+	// Shown when accept refuses a file. Attribute type-label; empty leaves it
+	// out, for the default "{file} is not an allowed type".
+	TypeLabel string
+
+	// Shown when max-size refuses a file. Attribute size-label; empty leaves
+	// it out, for the default "{file} is larger than {size}".
+	SizeLabel string
+
+	// Shown when max-files refuses a file. Attribute count-label; empty leaves
+	// it out, for the default "Only {max} files fit, {file} was left out".
+	CountLabel string
+}
+
+// UploadView is a value of UploadProps.View: list: rows. grid: cards with a
+// large preview. single: one file, a new one replaces it.
+type UploadView string
+
+// The values of UploadView; the zero value leaves the attribute out ("list").
+const (
+	UploadViewList   UploadView = "list"
+	UploadViewGrid   UploadView = "grid"
+	UploadViewSingle UploadView = "single"
+)
+
+// UploadEffect is a value of UploadProps.Effect: A showpiece for the files
+// added here, loaded on first use: cargo packs them into crates, reveal
+// sharpens the picture from a few pixels, particles builds it from a stream of
+// grains.
+type UploadEffect string
+
+// The values of UploadEffect; the zero value leaves the attribute out ("none").
+const (
+	UploadEffectNone      UploadEffect = "none"
+	UploadEffectCargo     UploadEffect = "cargo"
+	UploadEffectReveal    UploadEffect = "reveal"
+	UploadEffectParticles UploadEffect = "particles"
 )
 
 // VirtualScroll renders <sb-virtual-scroll>: A list of any length that holds

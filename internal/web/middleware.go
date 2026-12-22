@@ -36,8 +36,10 @@ func (s *Server) sameOrigin(next http.Handler) http.Handler {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions {
 			site := r.Header.Get("Sec-Fetch-Site")
 			ok := site == "same-origin" || (site == "" && r.Header.Get("Origin") == origin)
-			// The playground's runner, an opaque origin, transpiles there: a pure function, no state.
-			if !ok && r.URL.Path != "/playground/transpile" {
+			// The playground's runner has an opaque origin. It transpiles (a pure function) and
+			// runs the upload demo, which has no session and keeps nothing.
+			open := r.URL.Path == "/playground/transpile" || r.URL.Path == "/demo/upload" || strings.HasPrefix(r.URL.Path, "/demo/upload/")
+			if !ok && !open {
 				if streamRequest(r) {
 					refuseStream(w)
 					return
@@ -52,6 +54,8 @@ func (s *Server) sameOrigin(next http.Handler) http.Handler {
 				upload = 4 << 20
 			case r.URL.Path == "/cmd/snippet", r.URL.Path == "/playground/size", r.URL.Path == "/playground/check":
 				upload = 512 << 10 // 64 KB of code, JSON-escaped
+			case strings.HasPrefix(r.URL.Path, "/demo/upload/"):
+				upload = demoUploadChunk
 			}
 			if upload == 0 {
 				r.Body = http.MaxBytesReader(w, r.Body, 64<<10)

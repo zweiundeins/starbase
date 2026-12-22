@@ -487,6 +487,16 @@ var usages = []usage{
 		),
 	},
 	{
+		slug: "upload",
+		html: `<sb-upload endpoint="/files" name="files" label="Attachments" multiple></sb-upload>`,
+		render: Upload(UploadProps{
+			Endpoint: "/files",
+			Name:     "files",
+			Label:    "Attachments",
+			Multiple: true,
+		}),
+	},
+	{
 		slug: "virtual-scroll",
 		html: `<sb-virtual-scroll id="stars" label="Stars" item-size="32"
   data-on:sb-window="@get('/stars?offset=' + evt.detail.offset + '&count=' + evt.detail.count)"></sb-virtual-scroll>`,
